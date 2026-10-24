@@ -11,6 +11,8 @@ permissions:
 
 jobs:
   build-macos:
+    # Local signed macOS releases remain available without exporting private keys.
+    if: vars.APPLE_SIGNING_ENABLED == 'true'
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -24,6 +26,11 @@ jobs:
         run: npm run dist:mac:publish
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CSC_LINK: ${{ secrets.APPLE_CERTIFICATE_P12 }}
+          CSC_KEY_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: V8GVW783CK
 
   build-windows:
     runs-on: windows-latest

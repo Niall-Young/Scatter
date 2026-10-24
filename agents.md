@@ -1,6 +1,6 @@
 # Scatter Agent 说明
 
-更新时间：2026-08-27
+更新时间：2026-10-24
 
 这份文件给后续参与 Scatter 的 AI agent 使用，记录项目概况、命令、目录、约定和容易踩坑的位置。修改架构、命令或协作规则时要同步更新。
 
@@ -34,7 +34,7 @@ npm run dist:win
 npm run dist:win:publish
 ```
 
-代码改动至少运行 `npm run typecheck`。涉及原生辅助功能权限引导时运行 `npm run build:accessibility-guide`；该脚本在非 macOS 环境会跳过。涉及 UI 或交互时，运行 `npm run dev` 并手动验证相关流程。需要生成 macOS 可安装包时运行 `npm run dist:mac`，产物输出到 `release/`。需要生成 Windows x64 NSIS 安装包时运行 `npm run dist:win`。发布到 GitHub Releases 使用 `npm run dist:mac:publish` 和 `npm run dist:win:publish`，需要 `GH_TOKEN`。macOS 包必须保留 ad-hoc code signing，不要把 Electron Builder 的 `mac.identity` 改回 `null`，否则辅助功能权限可能无法稳定匹配运行中的 Scatter。
+代码改动至少运行 `npm run typecheck`。涉及原生辅助功能权限引导时运行 `npm run build:accessibility-guide`；该脚本在非 macOS 环境会跳过。涉及 UI 或交互时，运行 `npm run dev` 并手动验证相关流程。需要生成 macOS 可安装包时运行 `npm run dist:mac`，产物输出到 `release/`。需要生成 Windows x64 NSIS 安装包时运行 `npm run dist:win`。发布到 GitHub Releases 使用 `npm run dist:mac:publish` 和 `npm run dist:win:publish`，需要 `GH_TOKEN`。macOS 包使用 Developer ID 签名、hardened runtime 和公证；本机执行 `APPLE_KEYCHAIN_PROFILE=Asky npm run dist:mac`。签名身份和发布凭据配置见 README 的发布章节，不得恢复为 ad-hoc 或跳过公证。
 
 ## 目录地图
 
@@ -121,10 +121,10 @@ npm run dist:win:publish
 - 更新状态契约优先改 `src/shared/types.ts`，Renderer 只能通过 `window.scatter.updates` 调用。
 - macOS 自动更新依赖 `dmg + zip`，不能移除 zip target；Windows 自动更新使用 x64 NSIS，不发布 portable 作为自动更新载体。
 - 打包应用启动后静默检查更新；没有新版本时不显示更新按钮。检测到可更新版本后，顶部栏左侧显示“更新”按钮；点击后才开始下载；下载或安装准备期间按钮进入 loading 状态；下载完成后按钮文案变为“重启”，点击后进入 `installing` 状态。不要恢复侧边栏底部检查更新入口、更新弹窗或更新 toast。
-- macOS 下载和 sha512 校验仍由 electron-updater 完成，但安装阶段不要调用 Squirrel.Mac `quitAndInstall()`。当前 ad-hoc 签名的 Designated Requirement 会绑定 cdhash，跨版本必然无法满足 Squirrel.Mac 旧签名要求，因此要使用 `updateService.ts` 里的自定义安装器：解压 zip，校验 `com.scatter.desktop` bundle 和 code signature，退出当前 app 后用后台 shell 脚本替换 `.app` 并重新打开。
+- macOS 下载和 sha512 校验仍由 electron-updater 完成，但安装阶段不要调用 Squirrel.Mac `quitAndInstall()`。历史 ad-hoc 版本的 Designated Requirement 绑定 cdhash；为保留升级兼容，继续使用 `updateService.ts` 里的自定义安装器：解压 zip，校验 `com.scatter.desktop` bundle 和 code signature，退出当前 app 后用后台 shell 脚本替换 `.app` 并重新打开。
 - 更新安装成功后必须删除 updater 下载缓存和同目录下全部 `.Scatter.app.previous-*` 历史备份，只保留最新 `Scatter.app`；新版本启动时继续兜底清理已安装版本的缓存和历史备份，但不能删除尚未安装的更高版本下载包。清理回归用例运行 `npm run test:update-cleanup`。
 - GitHub Releases 发布配置在 `package.json` 的 `build.publish`，目标仓库是 `Niall-Young/Scatter`，release 默认 draft。
-- Windows 当前 unsigned，用户可能看到 SmartScreen / 未知发布者提示；macOS 当前 ad-hoc，更新后辅助功能权限可能失效，继续复用“权限管理”自动重置和拖拽授权引导。
+- Windows 当前 unsigned，用户可能看到 SmartScreen / 未知发布者提示；macOS 当前使用 Developer ID 签名和公证，从历史 ad-hoc 版本迁移时辅助功能权限可能失效，继续复用“权限管理”自动重置和拖拽授权引导。
 
 Markdown 或执行范围变化：
 
@@ -207,7 +207,7 @@ AI 运行器启动行为变化：
 - 使用 Codex 运行且起始节点开启计划模式时，必须在可见 Codex 输入框里触发真实 `⇧Tab` 计划模式，不要用 prompt 前缀模拟计划模式，也不要用 app-server `collaborationMode: plan` 后台提交。该路径下附件通过 Markdown 中的 `.scatter/assets` 路径提供给 Codex 访问。
 - 使用 Claude CLI 运行时，必须优先复用 Terminal.app 里已有的 `claude` tab，或 Scatter 标记为 `Scatter Claude CLI`、标题/内容可识别为 Claude Code 且仍由 Claude 相关进程承载的 tab；没有现有 tab 才启动 `claude`，启动中要去重且不要在 `do script` 前激活 Terminal，避免多个 Terminal tab 或额外空 shell 窗口，计划模式使用 `--permission-mode plan`，Markdown 通过现有 tab 粘贴或新会话临时 prompt 文件传入，附件通过 Markdown 路径提供。
 - Windows 点击运行时只复制 Markdown 到剪贴板，不调用 `window.scatter.runAssistant`，也不解锁首次 Codex 联动成就；用户手动粘贴到 Codex 或 Claude。
-- 更新检查只在 packaged app 启动后静默触发；开发模式下不会检查或下载更新。检测到新版本后显示顶部栏“更新”按钮，点击后下载，下载完成后按钮文案变成“重启”；用户点击后调用 updater 安装，并在安装器准备期间显示 loading。macOS ad-hoc 包使用自定义安装器替换 `.app`，不走 Squirrel.Mac 原生签名校验。
+- 更新检查只在 packaged app 启动后静默触发；开发模式下不会检查或下载更新。检测到新版本后显示顶部栏“更新”按钮，点击后下载，下载完成后按钮文案变成“重启”；用户点击后调用 updater 安装，并在安装器准备期间显示 loading。macOS 包继续使用兼容历史 ad-hoc 版本的自定义安装器替换 `.app`，不走 Squirrel.Mac 原生签名校验。
 - `flow` 模式包含下游节点；`node` 模式只包含当前节点。
 - Markdown 导出会复制当前生成结果到剪贴板。
 
@@ -217,7 +217,7 @@ AI 运行器启动行为变化：
 - 还没有附件移除和 asset 清理。
 - 暂无针对项目持久化、Markdown 遍历或撤销/重做历史的自动化测试。
 - Codex 可见提交依赖 macOS Accessibility 权限；Claude CLI 路径依赖 macOS 允许 Scatter 打开 Terminal。Windows 运行器交接依赖剪贴板写入，自动运行器集成暂不支持。
-- 当前没有 Apple Developer ID 或 Windows 代码签名证书。macOS 更新后辅助功能权限可能需要通过现有权限引导重新授权；Windows 安装或更新可能出现 SmartScreen / 未知发布者提示。
+- macOS 已配置 Apple Developer ID 签名和公证，Windows 仍没有代码签名证书。从旧 ad-hoc 版本更新后辅助功能权限可能需要通过现有权限引导重新授权；Windows 安装或更新可能出现 SmartScreen / 未知发布者提示。
 - 当前是桌面应用最小尺寸设计，不是响应式移动网页。
 
 ## 文档维护规则
