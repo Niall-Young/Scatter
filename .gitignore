@@ -3,5 +3,6 @@ out/
 build/
 dist/
 release/
+.scatter/
 .DS_Store
 *.log

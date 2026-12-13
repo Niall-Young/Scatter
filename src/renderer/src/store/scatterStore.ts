@@ -25,23 +25,68 @@ interface CanvasChange {
   edges?: ScatterEdge[];
 }
 
+export interface NodeConnectivity {
+  parents: ReadonlySet<string>;
+  children: ReadonlySet<string>;
+}
+
+const EMPTY_CONNECTIVITY: NodeConnectivity = {
+  parents: new Set(),
+  children: new Set()
+};
+
+function computeNodeConnectivity(
+  nodes: ScatterNode[],
+  edges: ScatterEdge[],
+  previousNodes?: ScatterNode[],
+  previousEdges?: ScatterEdge[],
+  previousConnectivity?: NodeConnectivity
+): NodeConnectivity {
+  if (edges.length === 0 || nodes.length === 0) {
+    return EMPTY_CONNECTIVITY;
+  }
+
+  if (
+    previousConnectivity &&
+    previousEdges === edges &&
+    previousNodes &&
+    previousNodes.length === nodes.length &&
+    previousNodes.every((node, index) => node.id === nodes[index]?.id)
+  ) {
+    return previousConnectivity;
+  }
+
+  const nodeIds = new Set<string>();
+  for (let index = 0; index < nodes.length; index += 1) {
+    nodeIds.add(nodes[index].id);
+  }
+
+  const parents = new Set<string>();
+  const children = new Set<string>();
+  for (let index = 0; index < edges.length; index += 1) {
+    const edge = edges[index];
+    if (nodeIds.has(edge.source) && nodeIds.has(edge.target)) {
+      parents.add(edge.target);
+      children.add(edge.source);
+    }
+  }
+
+  return { parents, children };
+}
+
 interface ScatterState {
   project: ScatterProjectInfo | null;
-  document: ScatterDocument | null;
   nodes: ScatterNode[];
   edges: ScatterEdge[];
+  nodeConnectivity: NodeConnectivity;
   selectedNodeId: string | null;
   drawer: "markdown" | null;
   theme: "light" | "dark";
-  status: string;
-  isSaving: boolean;
   canUndo: boolean;
   canRedo: boolean;
   history: CanvasHistory;
   setProjectDocument: (project: ScatterProjectInfo, document: ScatterDocument) => void;
   clearProject: () => void;
-  setNodes: (nodes: ScatterNode[]) => void;
-  setEdges: (edges: ScatterEdge[]) => void;
   replaceCanvasLive: (change: CanvasChange) => void;
   commitCanvasChange: (change: CanvasChange) => void;
   beginHistoryTransaction: () => void;
@@ -55,8 +100,6 @@ interface ScatterState {
   setSelectedNodeId: (nodeId: string | null) => void;
   setDrawer: (drawer: "markdown" | null) => void;
   setTheme: (theme: "light" | "dark") => void;
-  setStatus: (status: string) => void;
-  setSaving: (isSaving: boolean) => void;
 }
 
 function cloneEdgeForHistory(edge: ScatterEdge): ScatterEdge {
@@ -89,8 +132,75 @@ function createSnapshot(nodes: ScatterNode[], edges: ScatterEdge[]): CanvasSnaps
   };
 }
 
-function snapshotsEqual(left: CanvasSnapshot, right: CanvasSnapshot): boolean {
-  return JSON.stringify(left) === JSON.stringify(right);
+function attachmentsEqual(left: Attachment[], right: Attachment[]): boolean {
+  if (left === right) return true;
+  if (left.length !== right.length) return false;
+  for (let index = 0; index < left.length; index += 1) {
+    const a = left[index];
+    const b = right[index];
+    if (a === b) continue;
+    if (
+      a.id !== b.id ||
+      a.kind !== b.kind ||
+      a.source !== b.source ||
+      a.originalName !== b.originalName ||
+      a.storedPath !== b.storedPath ||
+      a.relativePath !== b.relativePath ||
+      a.fileUrl !== b.fileUrl ||
+      a.mime !== b.mime ||
+      a.size !== b.size ||
+      a.createdAt !== b.createdAt
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function nodesDocumentEqual(left: ScatterNode[], right: ScatterNode[]): boolean {
+  if (left === right) return true;
+  if (left.length !== right.length) return false;
+  for (let index = 0; index < left.length; index += 1) {
+    const a = left[index];
+    const b = right[index];
+    if (a === b) continue;
+    if (
+      a.id !== b.id ||
+      a.position.x !== b.position.x ||
+      a.position.y !== b.position.y ||
+      a.width !== b.width ||
+      a.height !== b.height ||
+      a.data.title !== b.data.title ||
+      a.data.body !== b.data.body ||
+      !attachmentsEqual(a.data.attachments, b.data.attachments)
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function edgesDocumentEqual(left: ScatterEdge[], right: ScatterEdge[]): boolean {
+  if (left === right) return true;
+  if (left.length !== right.length) return false;
+  for (let index = 0; index < left.length; index += 1) {
+    const a = left[index];
+    const b = right[index];
+    if (a === b) continue;
+    if (a.id !== b.id || a.source !== b.source || a.target !== b.target || a.label !== b.label) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function canvasDocumentEqual(
+  leftNodes: ScatterNode[],
+  leftEdges: ScatterEdge[],
+  rightNodes: ScatterNode[],
+  rightEdges: ScatterEdge[]
+): boolean {
+  return nodesDocumentEqual(leftNodes, rightNodes) && edgesDocumentEqual(leftEdges, rightEdges);
 }
 
 function pushHistory(past: CanvasSnapshot[], snapshot: CanvasSnapshot): CanvasSnapshot[] {
@@ -115,10 +225,13 @@ export const useScatterStore = create<ScatterState>((set, get) => {
   const applySnapshot = (snapshot: CanvasSnapshot): void => {
     const state = get();
     const selectedNodeId = state.selectedNodeId && snapshot.nodes.some((node) => node.id === state.selectedNodeId) ? state.selectedNodeId : null;
+    const nextNodes = snapshot.nodes.map((node) => ({ ...cloneNodeForHistory(node), selected: selectedNodeId === node.id }));
+    const nextEdges = snapshot.edges.map(cloneEdgeForHistory);
 
     set({
-      nodes: snapshot.nodes.map((node) => ({ ...cloneNodeForHistory(node), selected: selectedNodeId === node.id })),
-      edges: snapshot.edges.map(cloneEdgeForHistory),
+      nodes: nextNodes,
+      edges: nextEdges,
+      nodeConnectivity: computeNodeConnectivity(nextNodes, nextEdges),
       selectedNodeId
     });
   };
@@ -128,8 +241,7 @@ export const useScatterStore = create<ScatterState>((set, get) => {
     const transactionStart = state.history.transactionStart;
     if (!transactionStart) return;
 
-    const currentSnapshot = createSnapshot(state.nodes, state.edges);
-    const history = snapshotsEqual(transactionStart, currentSnapshot)
+    const history = canvasDocumentEqual(transactionStart.nodes, transactionStart.edges, state.nodes, state.edges)
       ? {
           ...state.history,
           transactionStart: null
@@ -145,14 +257,12 @@ export const useScatterStore = create<ScatterState>((set, get) => {
 
   return {
     project: null,
-    document: null,
     nodes: [],
     edges: [],
+    nodeConnectivity: EMPTY_CONNECTIVITY,
     selectedNodeId: null,
     drawer: null,
     theme: "light",
-    status: "Ready",
-    isSaving: false,
     canUndo: false,
     canRedo: false,
     history: {
@@ -160,14 +270,15 @@ export const useScatterStore = create<ScatterState>((set, get) => {
       future: [],
       transactionStart: null
     },
-    setProjectDocument: (project, document) =>
+    setProjectDocument: (project, document) => {
+      const nextNodes = document.nodes.map((node) => ({ ...node, selected: false }));
+      const nextEdges = document.edges;
       set({
         project,
-        document,
-        nodes: document.nodes.map((node) => ({ ...node, selected: false })),
-        edges: document.edges,
+        nodes: nextNodes,
+        edges: nextEdges,
+        nodeConnectivity: computeNodeConnectivity(nextNodes, nextEdges),
         selectedNodeId: null,
-        status: `Opened ${project.name}`,
         canUndo: false,
         canRedo: false,
         history: {
@@ -175,16 +286,16 @@ export const useScatterStore = create<ScatterState>((set, get) => {
           future: [],
           transactionStart: null
         }
-      }),
+      });
+    },
     clearProject: () =>
       set({
         project: null,
-        document: null,
         nodes: [],
         edges: [],
+        nodeConnectivity: EMPTY_CONNECTIVITY,
         selectedNodeId: null,
         drawer: null,
-        isSaving: false,
         canUndo: false,
         canRedo: false,
         history: {
@@ -193,39 +304,41 @@ export const useScatterStore = create<ScatterState>((set, get) => {
           transactionStart: null
         }
       }),
-    setNodes: (nodes) => set({ nodes }),
-    setEdges: (edges) => set({ edges }),
     replaceCanvasLive: (change) => {
       const state = get();
+      const nextNodes = change.nodes ?? state.nodes;
+      const nextEdges = change.edges ?? state.edges;
       set({
-        nodes: change.nodes ?? state.nodes,
-        edges: change.edges ?? state.edges
+        nodes: nextNodes,
+        edges: nextEdges,
+        nodeConnectivity: computeNodeConnectivity(nextNodes, nextEdges, state.nodes, state.edges, state.nodeConnectivity)
       });
     },
     commitCanvasChange: (change) => {
       const state = get();
       const nextNodes = change.nodes ?? state.nodes;
       const nextEdges = change.edges ?? state.edges;
+      const nodeConnectivity = computeNodeConnectivity(nextNodes, nextEdges, state.nodes, state.edges, state.nodeConnectivity);
 
       if (state.history.transactionStart) {
         set({
           nodes: nextNodes,
-          edges: nextEdges
+          edges: nextEdges,
+          nodeConnectivity
+        });
+        return;
+      }
+
+      if (canvasDocumentEqual(state.nodes, state.edges, nextNodes, nextEdges)) {
+        set({
+          nodes: nextNodes,
+          edges: nextEdges,
+          nodeConnectivity
         });
         return;
       }
 
       const currentSnapshot = createSnapshot(state.nodes, state.edges);
-      const nextSnapshot = createSnapshot(nextNodes, nextEdges);
-
-      if (snapshotsEqual(currentSnapshot, nextSnapshot)) {
-        set({
-          nodes: nextNodes,
-          edges: nextEdges
-        });
-        return;
-      }
-
       const history = {
         past: pushHistory(state.history.past, currentSnapshot),
         future: [],
@@ -235,6 +348,7 @@ export const useScatterStore = create<ScatterState>((set, get) => {
       set({
         nodes: nextNodes,
         edges: nextEdges,
+        nodeConnectivity,
         history,
         ...historyFlags(history)
       });
@@ -342,8 +456,6 @@ export const useScatterStore = create<ScatterState>((set, get) => {
     },
     setSelectedNodeId: (selectedNodeId) => set({ selectedNodeId }),
     setDrawer: (drawer) => set({ drawer }),
-    setTheme: (theme) => set({ theme }),
-    setStatus: (status) => set({ status }),
-    setSaving: (isSaving) => set({ isSaving })
+    setTheme: (theme) => set({ theme })
   };
 });

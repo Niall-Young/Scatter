@@ -1,7 +1,6 @@
-import { useMemo, useState, type ChangeEvent, type ReactElement } from "react";
+import { memo, useMemo, useState, type ChangeEvent, type ReactElement } from "react";
 import * as RadixDialog from "@radix-ui/react-dialog";
-import type { AchievementId } from "../../../shared/types";
-import type { AchievementState } from "../../../shared/types";
+import type { AchievementId, AchievementState } from "../../../shared/types";
 import { achievements, achievementsPerRow, type AchievementDefinition } from "../lib/achievements";
 import { useI18n } from "../lib/i18n";
 import { Icon } from "./ui/icon";
@@ -11,7 +10,7 @@ interface AchievementsWallProps {
   achievementState: AchievementState;
 }
 
-export function AchievementsWall({ achievementState }: AchievementsWallProps): ReactElement {
+export const AchievementsWall = memo(function AchievementsWall({ achievementState }: AchievementsWallProps): ReactElement {
   const { t } = useI18n();
   const [query, setQuery] = useState("");
   const [selectedAchievementId, setSelectedAchievementId] = useState<AchievementId | null>(null);
@@ -78,7 +77,7 @@ export function AchievementsWall({ achievementState }: AchievementsWallProps): R
                   const cardContent = (
                     <>
                       <div className="achievement-image-frame">
-                        <img src={achievedAt ? achievement.image : achievement.lockedImage} alt="" />
+                        <img src={achievedAt ? achievement.image : achievement.lockedImage} alt="" loading="lazy" decoding="async" />
                       </div>
                       <div className="achievement-card-content">
                         <h2>{title}</h2>
@@ -154,4 +153,4 @@ export function AchievementsWall({ achievementState }: AchievementsWallProps): R
       </RadixDialog.Root>
     </section>
   );
-}
+});

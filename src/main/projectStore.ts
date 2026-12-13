@@ -1,6 +1,6 @@
-import { app, clipboard, dialog, nativeImage } from "electron";
+import { app, clipboard, dialog } from "electron";
 import { mkdir, readFile, writeFile, copyFile, stat } from "node:fs/promises";
-import { existsSync, statSync } from "node:fs";
+import { existsSync } from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import type {
@@ -40,9 +40,9 @@ function assetsPath(projectPath: string): string {
   return path.join(scatterPath(projectPath), assetsDirName);
 }
 
-function isProjectRootAvailable(projectPath: string): boolean {
+async function isProjectRootAvailable(projectPath: string): Promise<boolean> {
   try {
-    return statSync(projectPath).isDirectory();
+    return (await stat(projectPath)).isDirectory();
   } catch {
     return false;
   }
@@ -115,9 +115,9 @@ function persistedRecentProject(project: ScatterProjectInfo): ScatterProjectInfo
   return persisted;
 }
 
-function withProjectAvailability(project: ScatterProjectInfo): ScatterProjectInfo {
+async function withProjectAvailability(project: ScatterProjectInfo): Promise<ScatterProjectInfo> {
   const persisted = persistedRecentProject(project);
-  return isProjectRootAvailable(project.path) ? persisted : { ...persisted, missing: true };
+  return (await isProjectRootAvailable(project.path)) ? persisted : { ...persisted, missing: true };
 }
 
 function normalizeRecentProjects(value: unknown): ScatterProjectInfo[] {
@@ -155,7 +155,7 @@ async function writeRecentProjects(projects: ScatterProjectInfo[]): Promise<Scat
   const next = normalizeRecentProjects(projects.map(persistedRecentProject)).slice(0, maxRecentProjects);
   await mkdir(app.getPath("userData"), { recursive: true });
   await writeFile(appDataPath("recent-projects.json"), JSON.stringify(next, null, 2), "utf8");
-  return next.map(withProjectAvailability);
+  return Promise.all(next.map(withProjectAvailability));
 }
 
 async function upsertRecentProject(project: ScatterProjectInfo): Promise<void> {
@@ -181,7 +181,7 @@ export async function removeRecentProject(projectPath: string): Promise<ScatterP
 
 export async function getRecentProjects(): Promise<ScatterProjectInfo[]> {
   const projects = await readRecentProjects();
-  return projects.map(withProjectAvailability);
+  return Promise.all(projects.map(withProjectAvailability));
 }
 
 export async function reorderRecentProjects(projectPaths: string[]): Promise<ScatterProjectInfo[]> {
@@ -236,7 +236,7 @@ export async function chooseAttachments(projectPath: string): Promise<Attachment
 }
 
 export async function openKnownProject(projectPath: string): Promise<OpenProjectResult> {
-  if (!isProjectRootAvailable(projectPath)) {
+  if (!(await isProjectRootAvailable(projectPath))) {
     const settings = await getSettings();
     throw new Error(tMain(settings.language, "projectMissingError"));
   }
@@ -253,7 +253,7 @@ export async function openKnownProject(projectPath: string): Promise<OpenProject
 }
 
 export async function saveDocument(projectPath: string, document: ScatterDocument): Promise<ScatterDocument> {
-  if (!isProjectRootAvailable(projectPath)) {
+  if (!(await isProjectRootAvailable(projectPath))) {
     const settings = await getSettings();
     throw new Error(tMain(settings.language, "projectMissingError"));
   }
@@ -349,11 +349,9 @@ async function saveAttachment(projectPath: string, input: AttachmentInput): Prom
 }
 
 export async function saveAttachments(projectPath: string, inputs: AttachmentInput[]): Promise<Attachment[]> {
-  const saved: Attachment[] = [];
-  for (const input of inputs) {
-    saved.push(await saveAttachment(projectPath, input));
-  }
-  return saved;
+  if (inputs.length === 0) return [];
+  await mkdir(assetsPath(projectPath), { recursive: true });
+  return Promise.all(inputs.map((input) => saveAttachment(projectPath, input)));
 }
 
 export async function saveClipboardImage(projectPath: string): Promise<Attachment | null> {
@@ -404,8 +402,4 @@ export async function saveClipboardFiles(projectPath: string): Promise<Attachmen
       source: "paste"
     }))
   );
-}
-
-export function createEmptyNativeImage(): Electron.NativeImage {
-  return nativeImage.createEmpty();
 }

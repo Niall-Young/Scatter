@@ -1,4 +1,4 @@
-import { useRef, useState, type DragEvent, type ReactElement } from "react";
+import { memo, useRef, useState, type DragEvent, type ReactElement } from "react";
 import type { ScatterProjectInfo } from "../../../shared/types";
 import { useI18n } from "../lib/i18n";
 import { shortPath } from "../lib/utils";
@@ -37,7 +37,7 @@ function sameProjectOrder(left: ScatterProjectInfo[], right: ScatterProjectInfo[
   return left.length === right.length && left.every((project, index) => project.path === right[index]?.path);
 }
 
-export function Sidebar({
+export const Sidebar = memo(function Sidebar({
   recentProjects,
   activePath,
   achievementsActive = false,
@@ -189,4 +189,4 @@ export function Sidebar({
       </div>
     </aside>
   );
-}
+});

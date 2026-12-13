@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState, type ReactElement, type ReactNode } from "react";
+import { Fragment, memo, useEffect, useMemo, useState, type ReactElement, type ReactNode } from "react";
 import type { MarkdownCopyMode } from "../../../shared/types";
 import { useI18n } from "../lib/i18n";
 import { IconButton } from "./ui/icon-button";
@@ -40,105 +40,109 @@ function tableCells(line: string): string[] {
   return line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((cell) => cell.trim());
 }
 
-function MarkdownPreview({ markdown }: { markdown: string }): ReactElement {
-  const blocks: ReactElement[] = [];
-  const lines = markdown.split(/\r?\n/);
-  let index = 0;
+const MarkdownPreview = memo(function MarkdownPreview({ markdown }: { markdown: string }): ReactElement {
+  const blocks = useMemo(() => {
+    const parsedBlocks: ReactElement[] = [];
+    const lines = markdown.split(/\r?\n/);
+    let index = 0;
 
-  while (index < lines.length) {
-    const line = lines[index];
-    const trimmed = line.trim();
+    while (index < lines.length) {
+      const line = lines[index];
+      const trimmed = line.trim();
 
-    if (!trimmed) {
-      index += 1;
-      continue;
-    }
-
-    if (trimmed.startsWith("```")) {
-      const codeLines: string[] = [];
-      index += 1;
-      while (index < lines.length && !lines[index].trim().startsWith("```")) {
-        codeLines.push(lines[index]);
+      if (!trimmed) {
         index += 1;
+        continue;
       }
-      if (index < lines.length) index += 1;
-      blocks.push(
-        <pre className="markdown-preview-code" key={`code-${index}`}>
-          <code>{codeLines.join("\n")}</code>
-        </pre>
-      );
-      continue;
-    }
 
-    if (isTableLine(line) && index + 1 < lines.length && isTableDivider(lines[index + 1])) {
-      const headers = tableCells(line);
-      const rows: string[][] = [];
-      index += 2;
-      while (index < lines.length && isTableLine(lines[index])) {
-        rows.push(tableCells(lines[index]));
+      if (trimmed.startsWith("```")) {
+        const codeLines: string[] = [];
         index += 1;
+        while (index < lines.length && !lines[index].trim().startsWith("```")) {
+          codeLines.push(lines[index]);
+          index += 1;
+        }
+        if (index < lines.length) index += 1;
+        parsedBlocks.push(
+          <pre className="markdown-preview-code" key={`code-${index}`}>
+            <code>{codeLines.join("\n")}</code>
+          </pre>
+        );
+        continue;
       }
-      blocks.push(
-        <table className="markdown-preview-table" key={`table-${index}`}>
-          <thead>
-            <tr>
-              {headers.map((cell, cellIndex) => (
-                <th key={cellIndex}>{inlineMarkdown(cell)}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row, rowIndex) => (
-              <tr key={rowIndex}>
-                {headers.map((_, cellIndex) => (
-                  <td key={cellIndex}>{inlineMarkdown(row[cellIndex] || "")}</td>
+
+      if (isTableLine(line) && index + 1 < lines.length && isTableDivider(lines[index + 1])) {
+        const headers = tableCells(line);
+        const rows: string[][] = [];
+        index += 2;
+        while (index < lines.length && isTableLine(lines[index])) {
+          rows.push(tableCells(lines[index]));
+          index += 1;
+        }
+        parsedBlocks.push(
+          <table className="markdown-preview-table" key={`table-${index}`}>
+            <thead>
+              <tr>
+                {headers.map((cell, cellIndex) => (
+                  <th key={cellIndex}>{inlineMarkdown(cell)}</th>
                 ))}
               </tr>
+            </thead>
+            <tbody>
+              {rows.map((row, rowIndex) => (
+                <tr key={rowIndex}>
+                  {headers.map((_, cellIndex) => (
+                    <td key={cellIndex}>{inlineMarkdown(row[cellIndex] || "")}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        );
+        continue;
+      }
+
+      if (/^#{1,6}\s+/.test(trimmed)) {
+        const level = trimmed.match(/^#+/)?.[0].length || 1;
+        const content = trimmed.replace(/^#{1,6}\s+/, "");
+        const Heading = `h${Math.min(level, 4)}` as "h1" | "h2" | "h3" | "h4";
+        parsedBlocks.push(<Heading key={`heading-${index}`}>{inlineMarkdown(content)}</Heading>);
+        index += 1;
+        continue;
+      }
+
+      if (/^[-*]\s+/.test(trimmed)) {
+        const items: string[] = [];
+        while (index < lines.length && /^[-*]\s+/.test(lines[index].trim())) {
+          items.push(lines[index].trim().replace(/^[-*]\s+/, ""));
+          index += 1;
+        }
+        parsedBlocks.push(
+          <ul key={`list-${index}`}>
+            {items.map((item, itemIndex) => (
+              <li key={itemIndex}>{inlineMarkdown(item)}</li>
             ))}
-          </tbody>
-        </table>
-      );
-      continue;
-    }
+          </ul>
+        );
+        continue;
+      }
 
-    if (/^#{1,6}\s+/.test(trimmed)) {
-      const level = trimmed.match(/^#+/)?.[0].length || 1;
-      const content = trimmed.replace(/^#{1,6}\s+/, "");
-      const Heading = `h${Math.min(level, 4)}` as "h1" | "h2" | "h3" | "h4";
-      blocks.push(<Heading key={`heading-${index}`}>{inlineMarkdown(content)}</Heading>);
+      const paragraphLines = [trimmed];
       index += 1;
-      continue;
-    }
-
-    if (/^[-*]\s+/.test(trimmed)) {
-      const items: string[] = [];
-      while (index < lines.length && /^[-*]\s+/.test(lines[index].trim())) {
-        items.push(lines[index].trim().replace(/^[-*]\s+/, ""));
+      while (index < lines.length) {
+        const next = lines[index].trim();
+        if (!next || /^#{1,6}\s+/.test(next) || /^[-*]\s+/.test(next) || next.startsWith("```") || isTableLine(next)) break;
+        paragraphLines.push(next);
         index += 1;
       }
-      blocks.push(
-        <ul key={`list-${index}`}>
-          {items.map((item, itemIndex) => (
-            <li key={itemIndex}>{inlineMarkdown(item)}</li>
-          ))}
-        </ul>
-      );
-      continue;
+      parsedBlocks.push(<p key={`p-${index}`}>{inlineMarkdown(paragraphLines.join(" "))}</p>);
     }
 
-    const paragraphLines = [trimmed];
-    index += 1;
-    while (index < lines.length) {
-      const next = lines[index].trim();
-      if (!next || /^#{1,6}\s+/.test(next) || /^[-*]\s+/.test(next) || next.startsWith("```") || isTableLine(next)) break;
-      paragraphLines.push(next);
-      index += 1;
-    }
-    blocks.push(<p key={`p-${index}`}>{inlineMarkdown(paragraphLines.join(" "))}</p>);
-  }
+    return parsedBlocks;
+  }, [markdown]);
 
   return <div className="markdown-preview">{blocks}</div>;
-}
+});
 
 const copyActions = [
   { mode: "path", icon: "link", label: "drawer.copyPath", success: "drawer.copiedPath" },
@@ -202,7 +206,7 @@ function MarkdownActions({
   );
 }
 
-export function RightDrawer({
+export const RightDrawer = memo(function RightDrawer({
   drawer,
   projectPath,
   selectedNodeId,
@@ -254,4 +258,4 @@ export function RightDrawer({
       </div>
     </aside>
   );
-}
+});

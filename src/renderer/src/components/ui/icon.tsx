@@ -8,15 +8,7 @@ const svgModules = import.meta.glob("../../assets/icons/**/*.svg", {
 }) as Record<string, string>;
 
 const appIconAliases: Record<string, string> = {
-  "chevron-down": "chevron-down-md",
-  "external-link": "link-external",
-  "file-down": "download",
-  "file-text": "notepad",
-  "image-icon": "image-square",
-  inbox: "folder-stuffed",
-  layers: "stack",
-  "panel-right-open": "sidebar-right-expand",
-  save: "status"
+  "chevron-down": "chevron-down-md"
 };
 
 function normalizeIconKey(value: string): string {
@@ -61,8 +53,6 @@ function buildIconRegistry(): Record<string, string> {
 }
 
 const iconRegistry = buildIconRegistry();
-
-export const iconNames = Object.freeze(Object.keys(iconRegistry).sort());
 
 export interface IconProps {
   name: string;

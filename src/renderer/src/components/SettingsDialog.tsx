@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactElement } from "react";
+import { memo, useEffect, useMemo, useState, type ReactElement } from "react";
 import * as RadixDialog from "@radix-ui/react-dialog";
 import * as RadixDropdownMenu from "@radix-ui/react-dropdown-menu";
 import {
@@ -66,7 +66,7 @@ function SettingsSelect<TValue extends string>({
   );
 }
 
-export function SettingsDialog({
+export const SettingsDialog = memo(function SettingsDialog({
   language,
   onOpenChange,
   onPreview,
@@ -172,4 +172,4 @@ export function SettingsDialog({
       </RadixDialog.Portal>
     </RadixDialog.Root>
   );
-}
+});

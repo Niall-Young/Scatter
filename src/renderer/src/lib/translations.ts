@@ -1,9 +1,6 @@
 import { defaultAppSettings, type LanguagePreference } from "../../../shared/types";
 
 const zh = {
-  "app.ready": "就绪",
-  "app.openedProject": "已打开 {name}",
-  "app.genericError": "操作失败",
   "settings.title": "设置",
   "settings.close": "关闭设置",
   "settings.theme": "主题",
@@ -16,7 +13,6 @@ const zh = {
   "settings.restoreDefaults": "恢复默认",
   "settings.save": "保存设置",
   "settings.saving": "保存中...",
-  "settings.saved": "设置已保存",
   "settings.saveFailed": "保存设置失败",
   "searchDialog.title": "搜索项目",
   "searchDialog.close": "关闭搜索",
@@ -80,7 +76,6 @@ const zh = {
   "task.copy": "复制",
   "task.delete": "删除",
   "task.addAttachment": "添加附件",
-  "task.uploadAttachment": "上传附件",
   "task.removeAttachment": "移除文件",
   "task.connectLeft": "连接左侧节点",
   "task.connectRight": "连接右侧节点",
@@ -88,8 +83,6 @@ const zh = {
   "canvas.fit": "定位画布",
   "canvas.undo": "撤销",
   "canvas.redo": "重做",
-  "canvas.undoTitle": "撤销 (⌘Z)",
-  "canvas.redoTitle": "重做 (⌘⇧Z)",
   "canvas.tools": "画布工具",
   "canvas.addNode": "新建节点",
   "canvas.selectTool": "选择工具",
@@ -100,22 +93,10 @@ const zh = {
   "startup.loading": "Scatter 启动中",
   "startup.tagline": "在画布上整理任务与附件",
   "startup.version": "version {version}",
-  "toast.close": "关闭提示",
-  "status.removedRecent": "已从项目列表移除",
-  "status.removeRecentFailed": "移除项目失败",
-  "status.projectOrderSaved": "项目顺序已更新",
-  "status.projectOrderSaveFailed": "项目排序保存失败",
-  "status.projectMissing": "项目文件夹已不存在，请移除后重新添加",
-  "status.saved": "已保存",
-  "status.saveFailed": "保存失败",
-  "status.attachmentsAdded": "已添加 {count} 个附件",
-  "status.addAttachmentFailed": "添加附件失败"
+  "toast.close": "关闭提示"
 } as const;
 
 const en = {
-  "app.ready": "Ready",
-  "app.openedProject": "Opened {name}",
-  "app.genericError": "Operation failed",
   "settings.title": "Settings",
   "settings.close": "Close settings",
   "settings.theme": "Theme",
@@ -128,7 +109,6 @@ const en = {
   "settings.restoreDefaults": "Restore defaults",
   "settings.save": "Save settings",
   "settings.saving": "Saving...",
-  "settings.saved": "Settings saved",
   "settings.saveFailed": "Failed to save settings",
   "searchDialog.title": "Search projects",
   "searchDialog.close": "Close search",
@@ -192,7 +172,6 @@ const en = {
   "task.copy": "Copy",
   "task.delete": "Delete",
   "task.addAttachment": "Add attachment",
-  "task.uploadAttachment": "Upload attachment",
   "task.removeAttachment": "Remove file",
   "task.connectLeft": "Connect left node",
   "task.connectRight": "Connect right node",
@@ -200,8 +179,6 @@ const en = {
   "canvas.fit": "Fit canvas",
   "canvas.undo": "Undo",
   "canvas.redo": "Redo",
-  "canvas.undoTitle": "Undo (⌘Z)",
-  "canvas.redoTitle": "Redo (⌘⇧Z)",
   "canvas.tools": "Canvas tools",
   "canvas.addNode": "New node",
   "canvas.selectTool": "Select tool",
@@ -212,16 +189,7 @@ const en = {
   "startup.loading": "Scatter is starting",
   "startup.tagline": "Organize tasks and attachments on your canvas",
   "startup.version": "version {version}",
-  "toast.close": "Close notification",
-  "status.removedRecent": "Removed from project list",
-  "status.removeRecentFailed": "Failed to remove project",
-  "status.projectOrderSaved": "Project order updated",
-  "status.projectOrderSaveFailed": "Failed to save project order",
-  "status.projectMissing": "The project folder no longer exists. Remove it and add it again.",
-  "status.saved": "Saved",
-  "status.saveFailed": "Failed to save",
-  "status.attachmentsAdded": "Added {count} attachments",
-  "status.addAttachmentFailed": "Failed to add attachment"
+  "toast.close": "Close notification"
 } satisfies Record<keyof typeof zh, string>;
 
 export type TranslationKey = keyof typeof zh;

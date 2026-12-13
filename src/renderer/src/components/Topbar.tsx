@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import { memo, type ReactElement } from "react";
 import type { AppUpdateState } from "../../../shared/types";
 import { useI18n } from "../lib/i18n";
 import { shortcuts } from "../lib/shortcuts";
@@ -25,7 +25,7 @@ function shouldShowUpdateButton(updateState: AppUpdateState): boolean {
   return updateState.status === "available" || updateState.status === "downloading" || updateState.status === "downloaded" || updateState.status === "installing" || updateState.canInstall;
 }
 
-export function Topbar({
+export const Topbar = memo(function Topbar({
   activeDrawer,
   canOpenMarkdown,
   sidebarCollapsed,
@@ -91,4 +91,4 @@ export function Topbar({
       </div>
     </header>
   );
-}
+});

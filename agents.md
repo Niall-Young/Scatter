@@ -14,7 +14,7 @@ Scatter 是一个本地 Electron 桌面应用，用任务画布将节点、附�
 - React 19 + TypeScript。
 - React Flow 作为画布。
 - Zustand 管理 renderer 状态。
-- Radix UI 用于 dropdown、dialog 和 switch。
+- Radix UI 用于 dropdown 和 dialog。
 - 本地 SVG 图标注册在 `src/renderer/src/components/ui/icon.tsx`。
 
 ## 常用命令
@@ -43,7 +43,7 @@ npm run dist:win:publish
 - `.github/workflows/release.yml`：tag 或手动触发的 macOS / Windows GitHub Releases 发布流程。
 - `electron.vite.config.ts`：main、preload、renderer 构建入口。
 - `tsconfig.json`：严格 TypeScript 配置。
-- `resources/app-icon.png`、`resources/app-icon.icns`、`resources/app-icon.ico`、`resources/app-icon.iconset`：应用图标资源。
+- `resources/app-icon.png`、`resources/app-icon.icns`、`resources/app-icon.ico`：应用图标资源。
 - `src/shared/types.ts`：main、preload、renderer 共享的数据契约。
 - `src/main/index.ts`：Electron 启动和 IPC 注册。
 - `src/main/projectStore.ts`：项目文档、最近项目、附件持久化。
@@ -138,7 +138,7 @@ Markdown 或节点范围变化：
 视觉改动：
 
 - 优先从 `src/renderer/src/styles/app.css` 调整。
-- 复用 `Button`、`Switch`、`Icon`。
+- 复用 `Button`、`KitButton`、`Icon`。
 - 保持界面紧凑、工具型。
 - 左侧栏“搜索”按钮打开居中搜索项目弹窗，只搜索左侧最近项目列表；不要恢复成系统文件夹选择器。
 - 左侧栏“成就”按钮打开工作区内成就墙，成就墙不依赖当前项目，不写入项目文件；已达成成就展示无背景资源和达成日期，点击后打开居中弹窗展示带背景资源、名称、达成条件、达成日期和“继续加油”按钮；未达成成就展示 fade 资源和达成条件；选择或创建项目时切回画布。成就刚达成时弹出专用 toast，图片使用 default 带背景资源，主文案是“{成就名}已达成！”，副文案是达成条件，“查看”按钮打开成就墙。

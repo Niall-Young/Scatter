@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
+import { memo, useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import * as RadixDialog from "@radix-ui/react-dialog";
 import type { ScatterProjectInfo } from "../../../shared/types";
 import { useI18n } from "../lib/i18n";
@@ -14,7 +14,7 @@ interface SearchDialogProps {
   projects: ScatterProjectInfo[];
 }
 
-export function SearchDialog({
+export const SearchDialog = memo(function SearchDialog({
   onOpenChange,
   onOpenProject,
   open,
@@ -102,4 +102,4 @@ export function SearchDialog({
       </RadixDialog.Portal>
     </RadixDialog.Root>
   );
-}
+});

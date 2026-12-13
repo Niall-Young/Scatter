@@ -1,5 +1,5 @@
 import { BaseEdge, getBezierPath, type EdgeProps } from "@xyflow/react";
-import type { ReactElement } from "react";
+import { memo, type ReactElement } from "react";
 
 function EdgeCap({ className, side, x, y }: { className: string; side: "left" | "right"; x: number; y: number }): ReactElement {
   const top = y - 10;
@@ -31,7 +31,7 @@ function nodeEdgeX(x: number, position: unknown): number {
   return capSide(position) === "left" ? x + 10 : x - 10;
 }
 
-export function ScatterEdge({
+function ScatterEdgeComponent({
   data,
   id,
   markerEnd,
@@ -73,3 +73,5 @@ export function ScatterEdge({
     </>
   );
 }
+
+export const ScatterEdge = memo(ScatterEdgeComponent);

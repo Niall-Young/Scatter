@@ -52,6 +52,8 @@ function TaskNodeComponent({ id, data, selected }: TaskNodeProps): ReactElement 
   const isComposingRef = useRef(false);
   const pendingFinishAfterCompositionRef = useRef(false);
   const pendingNodeInternalsUpdateRef = useRef(false);
+  const lastFittedBodyRef = useRef<string | null>(null);
+  const connectDragCleanupRef = useRef<(() => void) | null>(null);
   // Keep IME edits local until composition ends so store/autosave updates do not commit raw pinyin.
   const titleDraftRef = useRef(data.title);
   const bodyDraftRef = useRef(data.body);
@@ -60,12 +62,8 @@ function TaskNodeComponent({ id, data, selected }: TaskNodeProps): ReactElement 
   const [bodyDraft, setBodyDraft] = useState(data.body);
 
   const hasBody = bodyDraft.trim().length > 0;
-  const hasParent = useScatterStore((state) =>
-    state.edges.some((edge) => edge.target === id && state.nodes.some((node) => node.id === edge.source))
-  );
-  const hasChild = useScatterStore((state) =>
-    state.edges.some((edge) => edge.source === id && state.nodes.some((node) => node.id === edge.target))
-  );
+  const hasParent = useScatterStore((state) => state.nodeConnectivity.parents.has(id));
+  const hasChild = useScatterStore((state) => state.nodeConnectivity.children.has(id));
 
   const fitBodyTextarea = useCallback((deferNodeInternalsUpdate = false) => {
     if (fitTextareaHeight(bodyRef.current)) {
@@ -78,8 +76,17 @@ function TaskNodeComponent({ id, data, selected }: TaskNodeProps): ReactElement 
   }, [id, updateNodeInternals]);
 
   useLayoutEffect(() => {
+    if (lastFittedBodyRef.current === bodyDraft) return;
+    lastFittedBodyRef.current = bodyDraft;
     fitBodyTextarea(isComposingRef.current);
   }, [bodyDraft, fitBodyTextarea]);
+
+  useEffect(
+    () => () => {
+      connectDragCleanupRef.current?.();
+    },
+    []
+  );
 
   useEffect(() => {
     if (editingField === "title") return;
@@ -201,6 +208,7 @@ function TaskNodeComponent({ id, data, selected }: TaskNodeProps): ReactElement 
       setTitleDraft(value);
     } else {
       bodyDraftRef.current = value;
+      lastFittedBodyRef.current = value;
       setBodyDraft(value);
       if (fitTextareaHeight(event.currentTarget as HTMLTextAreaElement)) {
         pendingNodeInternalsUpdateRef.current = true;
@@ -253,6 +261,7 @@ function TaskNodeComponent({ id, data, selected }: TaskNodeProps): ReactElement 
       const value = event.currentTarget.value;
       const isComposing = isChangeDuringComposition(event);
       bodyDraftRef.current = value;
+      lastFittedBodyRef.current = value;
       setBodyDraft(value);
 
       if (fitTextareaHeight(event.currentTarget)) {
@@ -280,6 +289,9 @@ function TaskNodeComponent({ id, data, selected }: TaskNodeProps): ReactElement 
       function removeListeners(): void {
         window.removeEventListener("mousemove", handleMouseMove);
         window.removeEventListener("mouseup", handleMouseUp);
+        if (connectDragCleanupRef.current === removeListeners) {
+          connectDragCleanupRef.current = null;
+        }
       }
 
       function handleMouseMove(moveEvent: MouseEvent): void {
@@ -298,6 +310,8 @@ function TaskNodeComponent({ id, data, selected }: TaskNodeProps): ReactElement 
         taskNodeActions?.createConnectedNode(id, side);
       }
 
+      connectDragCleanupRef.current?.();
+      connectDragCleanupRef.current = removeListeners;
       window.addEventListener("mousemove", handleMouseMove);
       window.addEventListener("mouseup", handleMouseUp);
     },
