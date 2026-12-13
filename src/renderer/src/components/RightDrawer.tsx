@@ -1,38 +1,19 @@
 import { Fragment, useEffect, useState, type ReactElement, type ReactNode } from "react";
-import type { MarkdownCopyMode, ScatterEdge, ScatterNode } from "../../../shared/types";
+import type { MarkdownCopyMode } from "../../../shared/types";
 import { useI18n } from "../lib/i18n";
-import { childCount } from "../lib/markdown";
-import type { Translate } from "../lib/translations";
 import { IconButton } from "./ui/icon-button";
 import { Segmented, SegmentedItem } from "./ui/segmented";
 import { TooltipAnchor } from "./ui/tooltip";
-import { TaskItem } from "./ui/task-item";
 import { Toast, ToastViewport } from "./ui/toast";
 
 interface RightDrawerProps {
-  drawer: "tasks" | "markdown" | null;
+  drawer: "markdown" | null;
   projectPath: string;
-  nodes: ScatterNode[];
-  edges: ScatterEdge[];
   selectedNodeId: string | null;
   markdown: string;
-  onSelectNode: (nodeId: string) => void;
 }
 
 type MarkdownView = "source" | "preview";
-
-function taskListEntries(nodes: ScatterNode[], edges: ScatterEdge[], t: Translate) {
-  const incomingNodeIds = new Set(edges.map((edge) => edge.target));
-  const outgoingNodeIds = new Set(edges.map((edge) => edge.source));
-
-  return nodes.filter((node) => !incomingNodeIds.has(node.id)).map((node) => {
-    const flow = outgoingNodeIds.has(node.id);
-    const meta = flow
-      ? t("drawer.flowStartMeta", { count: childCount(node.id, edges) + 1 })
-      : t(node.data.body.trim() ? "drawer.edited" : "drawer.notEdited");
-    return { node, flow, meta };
-  });
-}
 
 function inlineMarkdown(text: string): ReactNode[] {
   const parts = text.split(/(`[^`]+`|\*\*[^*]+\*\*)/g);
@@ -224,85 +205,53 @@ function MarkdownActions({
 export function RightDrawer({
   drawer,
   projectPath,
-  nodes,
-  edges,
   selectedNodeId,
-  markdown,
-  onSelectNode
+  markdown
 }: RightDrawerProps): ReactElement {
   const { t } = useI18n();
   const [markdownView, setMarkdownView] = useState<MarkdownView>("source");
-  const [renderedDrawer, setRenderedDrawer] = useState<Exclude<RightDrawerProps["drawer"], null>>("tasks");
-
-  useEffect(() => {
-    if (drawer) setRenderedDrawer(drawer);
-  }, [drawer]);
-
-  const isOpen = drawer !== null;
-  const taskEntries = taskListEntries(nodes, edges, t);
+  const isOpen = drawer === "markdown";
 
   return (
     <aside
-      className={`right-drawer is-${renderedDrawer} ${isOpen ? "is-open" : "is-collapsed"}`}
+      className={`right-drawer is-markdown ${isOpen ? "is-open" : "is-collapsed"}`}
       aria-hidden={!isOpen}
-      aria-label={renderedDrawer === "tasks" ? t("drawer.tasks") : t("drawer.markdown")}
+      aria-label={t("drawer.markdown")}
       inert={!isOpen}
     >
-      {renderedDrawer === "tasks" ? (
-        <div className="task-sidebar">
-          <p className="right-sidebar-title">{t("drawer.tasks")}</p>
-          <div className="task-list">
-            {taskEntries.length === 0 ? (
-              <p className="empty-copy">{t("drawer.noTasks")}</p>
-            ) : (
-              taskEntries.map(({ node, flow, meta }) => (
-                <TaskItem
-                  key={node.id}
-                  className={node.id === selectedNodeId ? "is-active" : undefined}
-                  flow={flow}
-                  meta={meta}
-                  taskName={node.data.title || t("drawer.unnamedTask")}
-                  onClick={() => onSelectNode(node.id)}
-                />
-              ))
-            )}
-          </div>
-        </div>
-      ) : (
-        <div className="markdown-pane">
-          <div className="markdown-sidebar-heading">
-            <Segmented aria-label={t("drawer.previewMode")}>
-              <SegmentedItem
-                icon="marker-code"
-                selected={markdownView === "source"}
-                aria-label={t("drawer.markdownSource")}
-                onClick={() => setMarkdownView("source")}
-              />
-              <SegmentedItem
-                icon="notebook-narrow"
-                selected={markdownView === "preview"}
-                aria-label={t("drawer.markdownPreview")}
-                onClick={() => setMarkdownView("preview")}
-              />
-            </Segmented>
-            <MarkdownActions
-              key={`${projectPath}:${selectedNodeId}`}
-              projectPath={projectPath}
-              selectedNodeId={selectedNodeId}
-              markdown={markdown}
+      <div className="markdown-pane">
+        <div className="markdown-sidebar-heading">
+          <Segmented aria-label={t("drawer.previewMode")}>
+            <SegmentedItem
+              icon="marker-code"
+              selected={markdownView === "source"}
+              aria-label={t("drawer.markdownSource")}
+              onClick={() => setMarkdownView("source")}
             />
-          </div>
-          {markdownView === "source" ? (
-            <pre className="markdown-source">{markdown || t("drawer.markdownPlaceholder")}</pre>
-          ) : markdown ? (
-            <MarkdownPreview markdown={markdown} />
-          ) : (
-            <div className="markdown-preview">
-              <p>{t("drawer.markdownPlaceholder")}</p>
-            </div>
-          )}
+            <SegmentedItem
+              icon="notebook-narrow"
+              selected={markdownView === "preview"}
+              aria-label={t("drawer.markdownPreview")}
+              onClick={() => setMarkdownView("preview")}
+            />
+          </Segmented>
+          <MarkdownActions
+            key={`${projectPath}:${selectedNodeId}`}
+            projectPath={projectPath}
+            selectedNodeId={selectedNodeId}
+            markdown={markdown}
+          />
         </div>
-      )}
+        {markdownView === "source" ? (
+          <pre className="markdown-source">{markdown || t("drawer.markdownPlaceholder")}</pre>
+        ) : markdown ? (
+          <MarkdownPreview markdown={markdown} />
+        ) : (
+          <div className="markdown-preview">
+            <p>{t("drawer.markdownPlaceholder")}</p>
+          </div>
+        )}
+      </div>
     </aside>
   );
 }

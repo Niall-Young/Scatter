@@ -8,7 +8,6 @@ export const shortcuts = {
   panTool: "H",
   redo: "⌘⇧Z",
   selectTool: "V",
-  taskList: "⌘⇧T",
   toggleSidebar: "⌘B",
   undo: "⌘Z"
 } as const;

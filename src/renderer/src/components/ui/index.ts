@@ -10,7 +10,6 @@ export { DropdownMenu, DropdownMenuItem } from "./dropdown-menu";
 export { DropdownTrigger } from "./dropdown-trigger";
 export { SelectTrigger } from "./select";
 export { Segmented, SegmentedItem } from "./segmented";
-export { TaskItem } from "./task-item";
 export { Toast, ToastViewport } from "./toast";
 export { Toggle } from "./toggle";
 export { ToolbarItem } from "./toolbar-item";

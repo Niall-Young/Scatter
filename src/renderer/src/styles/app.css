@@ -321,8 +321,7 @@ button {
 .project-item span,
 .topbar-title span,
 .topbar-status,
-.brand span,
-.empty-copy {
+.brand span {
   color: var(--color-text-subtle);
   font-size: var(--text-12);
   line-height: var(--line-12);
@@ -2333,94 +2332,6 @@ button.achievement-card.is-unlocked:focus-visible {
   pointer-events: auto;
 }
 
-.kit-task-item {
-  display: flex;
-  width: 320px;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 0;
-  color: var(--color-text);
-  border: 0;
-  border-radius: var(--radius-md);
-  background: transparent;
-  font: inherit;
-  text-align: left;
-}
-
-.kit-task-item:focus-visible {
-  outline: none;
-}
-
-.kit-task-item-leading {
-  display: inline-flex;
-  width: 16px;
-  min-height: 38px;
-  flex: 0 0 auto;
-  align-items: flex-start;
-  justify-content: center;
-  padding-top: 3px;
-  color: var(--color-icon);
-}
-
-.kit-task-item-content {
-  display: flex;
-  min-width: 0;
-  flex: 1 1 0;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.kit-task-item-name,
-.kit-task-item-meta {
-  width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.kit-task-item-name {
-  color: var(--color-text);
-  font-size: var(--text-14);
-  line-height: var(--line-14);
-}
-
-.kit-task-item-meta {
-  color: var(--color-text-subtlest);
-  font-size: var(--text-12);
-  line-height: var(--line-12);
-}
-
-.kit-task-item-actions {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 8px;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.kit-task-item:hover .kit-task-item-actions,
-.kit-task-item:focus-visible .kit-task-item-actions {
-  opacity: 1;
-  pointer-events: auto;
-}
-
-.kit-task-item-action {
-  display: inline-flex;
-  width: 20px;
-  height: 20px;
-  align-items: center;
-  justify-content: center;
-  padding: 2px;
-  color: var(--color-icon);
-  border-radius: var(--radius-xs);
-}
-
-.kit-task-item-action:hover,
-.kit-task-item-action:focus-visible {
-  background: var(--color-interaction);
-}
-
 .kit-canvas-node {
   position: relative;
   display: flex;
@@ -3199,36 +3110,20 @@ button.achievement-card.is-unlocked:focus-visible {
   flex-shrink: 1;
 }
 
-.right-drawer.is-tasks.is-open {
-  flex-basis: 288px;
-}
-
 .right-drawer.is-markdown.is-open {
   flex-grow: var(--markdown-panel-ratio, 1);
   min-width: 360px;
 }
 
-.task-sidebar,
 .markdown-pane {
   display: flex;
   min-height: 0;
   flex: 1 1 0;
   flex-direction: column;
   overflow: hidden;
+  gap: 12px;
 }
 
-.right-sidebar-title {
-  width: 100%;
-  margin: 0 0 20px;
-  overflow: hidden;
-  color: var(--color-text-subtlest);
-  font-size: var(--text-14);
-  line-height: var(--line-14);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.task-list,
 .markdown-source,
 .markdown-preview {
   overflow: auto;
@@ -3236,21 +3131,18 @@ button.achievement-card.is-unlocked:focus-visible {
   scrollbar-width: thin;
 }
 
-.task-list::-webkit-scrollbar,
 .markdown-source::-webkit-scrollbar,
 .markdown-preview::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
-.task-list::-webkit-scrollbar-track,
 .markdown-source::-webkit-scrollbar-track,
 .markdown-preview::-webkit-scrollbar-track {
   border: 0;
   background: transparent;
 }
 
-.task-list::-webkit-scrollbar-thumb,
 .markdown-source::-webkit-scrollbar-thumb,
 .markdown-preview::-webkit-scrollbar-thumb {
   border: 0;
@@ -3258,36 +3150,14 @@ button.achievement-card.is-unlocked:focus-visible {
   background: color-mix(in srgb, var(--color-icon) 42%, transparent);
 }
 
-.task-list::-webkit-scrollbar-thumb:hover,
 .markdown-source::-webkit-scrollbar-thumb:hover,
 .markdown-preview::-webkit-scrollbar-thumb:hover {
   background: color-mix(in srgb, var(--color-icon) 58%, transparent);
 }
 
-.task-list::-webkit-scrollbar-corner,
 .markdown-source::-webkit-scrollbar-corner,
 .markdown-preview::-webkit-scrollbar-corner {
   background: transparent;
-}
-
-.task-list {
-  display: flex;
-  min-height: 0;
-  flex: 1 1 0;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.task-list .kit-task-item {
-  width: 100%;
-}
-
-.task-list .kit-task-item.is-active {
-  color: var(--color-text);
-}
-
-.markdown-pane {
-  gap: 12px;
 }
 
 .markdown-sidebar-heading {

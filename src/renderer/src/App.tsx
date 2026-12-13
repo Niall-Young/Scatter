@@ -1733,11 +1733,6 @@ function App(): ReactElement {
     [panModeActive, shiftSelectionActive]
   );
 
-  const toggleTasksDrawer = useCallback(() => {
-    if (!project || !isCanvasView) return;
-    setDrawer(drawer === "tasks" ? null : "tasks");
-  }, [drawer, isCanvasView, project, setDrawer]);
-
   const toggleMarkdownDrawer = useCallback(() => {
     if (!project || !isCanvasView || !selectedNode) return;
     setDrawer(drawer === "markdown" ? null : "markdown");
@@ -1801,12 +1796,6 @@ function App(): ReactElement {
           return;
         }
 
-        if (project && event.shiftKey && key === "t") {
-          event.preventDefault();
-          toggleTasksDrawer();
-          return;
-        }
-
         if (project && event.shiftKey && key === "m") {
           event.preventDefault();
           toggleMarkdownDrawer();
@@ -1861,25 +1850,8 @@ function App(): ReactElement {
     selectedNodeId,
     settingsOpen,
     toggleMarkdownDrawer,
-    toggleTasksDrawer,
     undo
   ]);
-
-  const focusCanvasNode = useCallback(
-    (nodeId: string) => {
-      setSelectedNodeId(nodeId);
-      replaceCanvasLive({ nodes: nodes.map((node) => ({ ...node, selected: node.id === nodeId })) });
-
-      const target = nodes.find((node) => node.id === nodeId);
-      if (!target) return;
-      const bounds = nodeBounds(target);
-      void flowInstanceRef.current?.setCenter(target.position.x + bounds.width / 2, target.position.y + bounds.height / 2, {
-        duration: 240,
-        zoom: viewportZoom
-      });
-    },
-    [nodes, replaceCanvasLive, setSelectedNodeId, viewportZoom]
-  );
 
   const startMarkdownResize = useCallback((event: ReactPointerEvent<HTMLButtonElement>) => {
     if (drawer !== "markdown") return;
@@ -1973,7 +1945,6 @@ function App(): ReactElement {
           disabled={!project || !isCanvasView}
           onCreateProject={createProject}
           onUpdate={() => void runTopbarUpdateAction()}
-          onOpenTasks={toggleTasksDrawer}
           onOpenMarkdown={toggleMarkdownDrawer}
           onToggleSidebar={() => setSidebarCollapsed((collapsed) => !collapsed)}
         />
@@ -2127,11 +2098,8 @@ function App(): ReactElement {
               <RightDrawer
                 drawer={drawer}
                 projectPath={project.path}
-                nodes={nodes}
-                edges={edges}
                 selectedNodeId={selectedNodeId}
                 markdown={markdown}
-                onSelectNode={focusCanvasNode}
               />
             </>
           ) : (

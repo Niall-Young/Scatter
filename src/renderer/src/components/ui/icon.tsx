@@ -15,7 +15,6 @@ const appIconAliases: Record<string, string> = {
   "image-icon": "image-square",
   inbox: "folder-stuffed",
   layers: "stack",
-  "list-checks": "tasks",
   "panel-right-open": "sidebar-right-expand",
   save: "status"
 };

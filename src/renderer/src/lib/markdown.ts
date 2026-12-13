@@ -224,7 +224,3 @@ ${attachments.length ? attachments.map((attachment) => attachmentLine(attachment
     hasCycle: nodeIds.hasCycle
   };
 }
-
-export function childCount(nodeId: string, edges: ScatterEdge[]): number {
-  return downstreamNodeIds(nodeId, edges).ids.size - 1;
-}

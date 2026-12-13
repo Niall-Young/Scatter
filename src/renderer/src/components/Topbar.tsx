@@ -6,14 +6,13 @@ import { IconButton } from "./ui/icon-button";
 import { TooltipAnchor } from "./ui/tooltip";
 
 interface TopbarProps {
-  activeDrawer: "tasks" | "markdown" | null;
+  activeDrawer: "markdown" | null;
   canOpenMarkdown: boolean;
   sidebarCollapsed: boolean;
   updateState: AppUpdateState;
   disabled?: boolean;
   onCreateProject: () => void;
   onUpdate: () => void;
-  onOpenTasks: () => void;
   onOpenMarkdown: () => void;
   onToggleSidebar: () => void;
 }
@@ -34,7 +33,6 @@ export function Topbar({
   disabled = false,
   onCreateProject,
   onUpdate,
-  onOpenTasks,
   onOpenMarkdown,
   onToggleSidebar
 }: TopbarProps): ReactElement {
@@ -78,18 +76,6 @@ export function Topbar({
         ) : null}
       </div>
       <div className="topbar-actions">
-        <TooltipAnchor label={t("topbar.taskList")} shortcut={shortcuts.taskList} side="bottom">
-          <IconButton
-            className={`topbar-icon-button ${activeDrawer === "tasks" ? "is-selected" : ""}`}
-            filled={false}
-            icon="topbar-tasks"
-            size="lg"
-            aria-label={t("topbar.taskList")}
-            aria-pressed={activeDrawer === "tasks"}
-            disabled={disabled}
-            onClick={onOpenTasks}
-          />
-        </TooltipAnchor>
         <TooltipAnchor label={t("topbar.openMarkdown")} shortcut={shortcuts.openMarkdown} side="bottom" align="end">
           <IconButton
             className={`topbar-icon-button ${activeDrawer === "markdown" ? "is-selected" : ""}`}

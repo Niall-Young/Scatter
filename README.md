@@ -24,7 +24,6 @@ Scatter 是一款本地优先的桌面应用。打开一个文件夹即可在画
 
 - **任务画布** 支持创建、连接、移动和复制节点，支持快捷键和撤销、重做。
 - **节点编辑** 可编辑标题和正文，通过标题栏的回形针按钮、拖拽或粘贴添加附件。
-- **任务清单** 列出流程起点和独立节点，点击任务可定位到画布上的对应节点。
 - **Markdown** 选中节点后，可预览该节点及其下游节点的内容、连接关系和附件路径。点击「复制路径」获取 Markdown 文件的完整绝对路径，或点击「复制文件」粘贴到支持文件的应用。
 - **工作区** 支持最近项目、项目搜索和中英文界面。窗口和画布使用纯色背景，主题可跟随系统或手动切换为浅色、深色。
 
@@ -106,7 +105,6 @@ Scatter is a local-first desktop app. Open a folder to organize tasks, attachmen
 
 - **Canvas** — Create, connect, move, and duplicate nodes with support for keyboard shortcuts, undo, and redo.
 - **Node editing** — Edit titles and text. Add attachments with the paperclip in the node header, drag and drop, or paste.
-- **Task list** — Browse flow starts and standalone nodes. Select a task to locate it on the canvas.
 - **Markdown** — Preview the selected node and its downstream tasks, including connections and attachment paths. Use **Copy path** to get the absolute path to the Markdown file or **Copy file** to paste the file into another app.
 - **Workspace** — Search recent projects and choose Chinese or English. Windows and the canvas use solid backgrounds. Follow the system theme or choose light or dark mode.
 
