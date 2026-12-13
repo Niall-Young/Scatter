@@ -1,6 +1,6 @@
 {
   "name": "scatter",
-  "version": "5.1.26",
+  "version": "5.1.27",
   "description": "A local canvas for organizing tasks, attachments and connections into Markdown.",
   "main": "out/main/index.js",
   "type": "module",
