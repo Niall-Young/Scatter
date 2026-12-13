@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, nativeImage, nativeTheme, net, protocol, shell } from "electron";
+import { app, BrowserWindow, clipboard, ipcMain, nativeImage, nativeTheme, net, protocol, shell } from "electron";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -15,9 +15,10 @@ import {
   saveDocument
 } from "./projectStore";
 import { getAchievements, recordUsageToday } from "./achievementStore";
+import { copyMarkdown } from "./markdownClipboard";
 import { getSettings, saveSettings } from "./settingsStore";
 import { registerUpdateIpc, startAutomaticUpdateCheck } from "./updateService";
-import type { AppSettings, AttachmentInput, ScatterDocument } from "../shared/types";
+import type { AppSettings, AttachmentInput, MarkdownCopyRequest, ScatterDocument } from "../shared/types";
 
 const SPLASH_MIN_DURATION_MS = 5000;
 
@@ -207,6 +208,7 @@ app.whenReady().then(async () => {
   ipcMain.handle("scatter:save-document", (_event, projectPath: string, document: ScatterDocument) =>
     saveDocument(projectPath, document)
   );
+  ipcMain.handle("scatter:copy-markdown", (_event, request: MarkdownCopyRequest) => copyMarkdown(request, clipboard));
   ipcMain.handle("scatter:save-attachments", (_event, projectPath: string, inputs: AttachmentInput[]) =>
     saveAttachments(projectPath, inputs)
   );

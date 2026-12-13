@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "electron-vite dev",
     "build:app": "npm run typecheck && electron-vite build",
+    "test:markdown-copy": "node --experimental-strip-types scripts/test-markdown-copy.mjs",
     "test:update-cleanup": "node scripts/test-update-cleanup.mjs",
     "typecheck": "tsc --noEmit",
     "build": "npm run build:app",

@@ -25,7 +25,7 @@ Scatter 是一款本地优先的桌面应用。打开一个文件夹即可在画
 - **任务画布** 支持创建、连接、移动和复制节点，支持快捷键和撤销、重做。
 - **节点编辑** 可编辑标题和正文，通过标题栏的回形针按钮、拖拽或粘贴添加附件。
 - **任务清单** 列出流程起点和独立节点，点击任务可定位到画布上的对应节点。
-- **Markdown** 选中节点后，可预览、复制或下载该节点及其下游节点的内容、连接关系和附件路径。
+- **Markdown** 选中节点后，可预览该节点及其下游节点的内容、连接关系和附件路径。点击「复制路径」获取 Markdown 文件的完整绝对路径，或点击「复制文件」粘贴到支持文件的应用。
 - **工作区** 支持最近项目、项目搜索和中英文界面。窗口和画布使用纯色背景，主题可跟随系统或手动切换为浅色、深色。
 
 ### 技术栈
@@ -47,6 +47,7 @@ npm run dev
 
 ```bash
 npm run typecheck
+npm run test:markdown-copy
 npm run build
 npm run preview
 ```
@@ -83,6 +84,7 @@ Tag 工作流自动构建 Windows x64 NSIS 包。macOS 默认在本机签名发�
 
 - `scatter.json` 保存节点、连线、项目名和基础视口信息。
 - `assets/` 保存复制进项目的附件。
+- 点击任一复制按钮时，Scatter 将当前预览保存到 `.scatter/markdown/task-<nodeId>.md`。再次复制同一节点会更新该文件。
 - 最近项目和应用设置保存在 Electron `userData`，不写入每个项目文件夹。
 
 ### 注意事项
@@ -105,7 +107,7 @@ Scatter is a local-first desktop app. Open a folder to organize tasks, attachmen
 - **Canvas** — Create, connect, move, and duplicate nodes with support for keyboard shortcuts, undo, and redo.
 - **Node editing** — Edit titles and text. Add attachments with the paperclip in the node header, drag and drop, or paste.
 - **Task list** — Browse flow starts and standalone nodes. Select a task to locate it on the canvas.
-- **Markdown** — Preview, copy, or download the selected node and its downstream tasks, including connections and attachment paths.
+- **Markdown** — Preview the selected node and its downstream tasks, including connections and attachment paths. Use **Copy path** to get the absolute path to the Markdown file or **Copy file** to paste the file into another app.
 - **Workspace** — Search recent projects and choose Chinese or English. Windows and the canvas use solid backgrounds. Follow the system theme or choose light or dark mode.
 
 ### Tech Stack
@@ -127,6 +129,7 @@ Common commands:
 
 ```bash
 npm run typecheck
+npm run test:markdown-copy
 npm run build
 npm run preview
 ```
@@ -163,6 +166,7 @@ When a project is opened or created, Scatter initializes the following structure
 
 - `scatter.json` stores nodes, edges, the project name, and basic viewport data.
 - `assets/` stores attachments copied into the project.
+- Both copy actions save the current preview to `.scatter/markdown/task-<nodeId>.md`. Copying the same node again updates that file.
 - Recent projects and app settings live in Electron `userData`, not inside each project folder.
 
 ### Notes

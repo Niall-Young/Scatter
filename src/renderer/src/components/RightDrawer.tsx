@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState, type ReactElement, type ReactNode } from "react";
-import type { ScatterEdge, ScatterNode } from "../../../shared/types";
+import type { MarkdownCopyMode, ScatterEdge, ScatterNode } from "../../../shared/types";
 import { useI18n } from "../lib/i18n";
 import { childCount } from "../lib/markdown";
 import type { Translate } from "../lib/translations";
@@ -11,6 +11,7 @@ import { Toast, ToastViewport } from "./ui/toast";
 
 interface RightDrawerProps {
   drawer: "tasks" | "markdown" | null;
+  projectPath: string;
   nodes: ScatterNode[];
   edges: ScatterEdge[];
   selectedNodeId: string | null;
@@ -158,8 +159,71 @@ function MarkdownPreview({ markdown }: { markdown: string }): ReactElement {
   return <div className="markdown-preview">{blocks}</div>;
 }
 
+const copyActions = [
+  { mode: "path", icon: "link", label: "drawer.copyPath", success: "drawer.copiedPath" },
+  { mode: "file", icon: "copy", label: "drawer.copyFile", success: "drawer.copiedFile" }
+] as const;
+
+function MarkdownActions({
+  projectPath,
+  selectedNodeId,
+  markdown
+}: Pick<RightDrawerProps, "projectPath" | "selectedNodeId" | "markdown">): ReactElement {
+  const { t } = useI18n();
+  const [status, setStatus] = useState<MarkdownCopyMode | "pending" | "error" | null>(null);
+  const copied = copyActions.find((action) => action.mode === status);
+
+  useEffect(() => {
+    if (!status || status === "pending") return;
+    const timer = window.setTimeout(() => setStatus(null), 1800);
+    return () => window.clearTimeout(timer);
+  }, [status]);
+
+  async function copy(mode: MarkdownCopyMode): Promise<void> {
+    if (!selectedNodeId || !markdown || status === "pending") return;
+    setStatus("pending");
+    try {
+      await window.scatter.copyMarkdown({ projectPath, nodeId: selectedNodeId, markdown, mode });
+      setStatus(mode);
+    } catch {
+      setStatus("error");
+    }
+  }
+
+  return (
+    <div className="markdown-actions">
+      {copyActions.map((action) => {
+        const label = t(copied === action ? action.success : action.label);
+        return (
+          <TooltipAnchor key={action.mode} label={label} side="bottom" align="end">
+            <IconButton
+              className="topbar-icon-button"
+              filled={false}
+              icon={copied === action ? "check-md" : action.icon}
+              size="md"
+              aria-label={label}
+              disabled={!selectedNodeId || !markdown || status === "pending"}
+              onClick={() => void copy(action.mode)}
+            />
+          </TooltipAnchor>
+        );
+      })}
+      {copied || status === "error" ? (
+        <ToastViewport>
+          <Toast
+            tone={copied ? "positive" : "negative"}
+            message={t(copied ? copied.success : "drawer.copyFailed")}
+            onClose={() => setStatus(null)}
+          />
+        </ToastViewport>
+      ) : null}
+    </div>
+  );
+}
+
 export function RightDrawer({
   drawer,
+  projectPath,
   nodes,
   edges,
   selectedNodeId,
@@ -167,7 +231,6 @@ export function RightDrawer({
   onSelectNode
 }: RightDrawerProps): ReactElement {
   const { t } = useI18n();
-  const [copyStatus, setCopyStatus] = useState<"idle" | "success">("idle");
   const [markdownView, setMarkdownView] = useState<MarkdownView>("source");
   const [renderedDrawer, setRenderedDrawer] = useState<Exclude<RightDrawerProps["drawer"], null>>("tasks");
 
@@ -175,30 +238,8 @@ export function RightDrawer({
     if (drawer) setRenderedDrawer(drawer);
   }, [drawer]);
 
-  useEffect(() => {
-    if (copyStatus !== "success") return undefined;
-    const timer = window.setTimeout(() => setCopyStatus("idle"), 1800);
-    return () => window.clearTimeout(timer);
-  }, [copyStatus]);
-
   const isOpen = drawer !== null;
-  const selectedNode = nodes.find((node) => node.id === selectedNodeId);
   const taskEntries = taskListEntries(nodes, edges, t);
-
-  function downloadMarkdown(): void {
-    const blob = new Blob([markdown], { type: "text/markdown;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = `${selectedNode?.data.title || "scatter-prompt"}.md`;
-    anchor.click();
-    URL.revokeObjectURL(url);
-  }
-
-  async function copyMarkdown(): Promise<void> {
-    await navigator.clipboard.writeText(markdown);
-    setCopyStatus("success");
-  }
 
   return (
     <aside
@@ -244,22 +285,12 @@ export function RightDrawer({
                 onClick={() => setMarkdownView("preview")}
               />
             </Segmented>
-            <div className="markdown-actions">
-              <TooltipAnchor label={t("drawer.downloadMarkdown")} side="bottom" align="end">
-                <IconButton className="topbar-icon-button" filled={false} icon="download" size="md" aria-label={t("drawer.downloadMarkdown")} disabled={!markdown} onClick={downloadMarkdown} />
-              </TooltipAnchor>
-              <TooltipAnchor label={copyStatus === "success" ? t("drawer.copiedMarkdown") : t("drawer.copyMarkdown")} side="bottom" align="end">
-                <IconButton
-                  className="topbar-icon-button"
-                  filled={false}
-                  icon={copyStatus === "success" ? "check-md" : "copy"}
-                  size="md"
-                  aria-label={copyStatus === "success" ? t("drawer.copiedMarkdown") : t("drawer.copyMarkdown")}
-                  disabled={!markdown}
-                  onClick={() => void copyMarkdown()}
-                />
-              </TooltipAnchor>
-            </div>
+            <MarkdownActions
+              key={`${projectPath}:${selectedNodeId}`}
+              projectPath={projectPath}
+              selectedNodeId={selectedNodeId}
+              markdown={markdown}
+            />
           </div>
           {markdownView === "source" ? (
             <pre className="markdown-source">{markdown || t("drawer.markdownPlaceholder")}</pre>
@@ -270,11 +301,6 @@ export function RightDrawer({
               <p>{t("drawer.markdownPlaceholder")}</p>
             </div>
           )}
-          {copyStatus === "success" ? (
-            <ToastViewport>
-              <Toast tone="positive" message={t("drawer.copiedMarkdown")} onClose={() => setCopyStatus("idle")} />
-            </ToastViewport>
-          ) : null}
         </div>
       )}
     </aside>

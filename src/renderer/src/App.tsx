@@ -2126,6 +2126,7 @@ function App(): ReactElement {
               />
               <RightDrawer
                 drawer={drawer}
+                projectPath={project.path}
                 nodes={nodes}
                 edges={edges}
                 selectedNodeId={selectedNodeId}

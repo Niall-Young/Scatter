@@ -2,6 +2,15 @@ export type AttachmentKind = "image" | "file";
 export type AttachmentSource = "upload" | "drop" | "paste" | "clipboard";
 export type LanguagePreference = "zh" | "en";
 export type ThemePreference = "system" | "light" | "dark";
+export type MarkdownCopyMode = "path" | "file";
+
+export interface MarkdownCopyRequest {
+  projectPath: string;
+  nodeId: string;
+  markdown: string;
+  mode: MarkdownCopyMode;
+}
+
 export type AppUpdateStatus = "idle" | "checking" | "available" | "downloading" | "downloaded" | "installing" | "not-available" | "error";
 export type AppUpdateErrorCode = "development-mode" | "check-failed" | "install-failed";
 export const achievementIds = [

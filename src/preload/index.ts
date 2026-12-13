@@ -5,6 +5,7 @@ import type {
   AppUpdateState,
   Attachment,
   AttachmentInput,
+  MarkdownCopyRequest,
   OpenProjectResult,
   ScatterDocument,
   ScatterProjectInfo
@@ -38,6 +39,7 @@ const api = {
   chooseAttachments: (projectPath: string): Promise<Attachment[]> => ipcRenderer.invoke("scatter:choose-attachments", projectPath),
   saveDocument: (projectPath: string, document: ScatterDocument): Promise<ScatterDocument> =>
     ipcRenderer.invoke("scatter:save-document", projectPath, document),
+  copyMarkdown: (request: MarkdownCopyRequest): Promise<void> => ipcRenderer.invoke("scatter:copy-markdown", request),
   saveAttachments: (projectPath: string, inputs: AttachmentInput[]): Promise<Attachment[]> =>
     ipcRenderer.invoke("scatter:save-attachments", projectPath, inputs),
   saveClipboardImage: (projectPath: string): Promise<Attachment | null> =>
