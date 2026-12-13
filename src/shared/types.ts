@@ -1,16 +1,14 @@
 export type AttachmentKind = "image" | "file";
 export type AttachmentSource = "upload" | "drop" | "paste" | "clipboard";
-export type RunMode = "flow" | "node";
-export type EffortLevel = "low" | "medium" | "high" | "xhigh";
 export type LanguagePreference = "zh" | "en";
 export type ThemePreference = "system" | "light" | "dark";
-export type AssistantProvider = "codex" | "claude-cli";
 export type AppUpdateStatus = "idle" | "checking" | "available" | "downloading" | "downloaded" | "installing" | "not-available" | "error";
 export type AppUpdateErrorCode = "development-mode" | "check-failed" | "install-failed";
 export const achievementIds = [
   "oneshot",
   "gunslinger",
   "three-musketeers",
+  // Retain previously unlocked dates when saving older achievement files.
   "codex-rookie",
   "double-take",
   "idea-overlord",
@@ -23,16 +21,12 @@ export interface AppSettings {
   themePreference: ThemePreference;
   language: LanguagePreference;
   translucentBackground: boolean;
-  assistantProvider: AssistantProvider;
-  assistantProviderOnboardingCompleted: boolean;
 }
 
 export const defaultAppSettings = {
   themePreference: "system",
   language: "zh",
-  translucentBackground: true,
-  assistantProvider: "codex",
-  assistantProviderOnboardingCompleted: false
+  translucentBackground: true
 } satisfies AppSettings;
 
 export interface AchievementState {
@@ -80,10 +74,6 @@ export interface ScatterNodeData extends Record<string, unknown> {
   title: string;
   body: string;
   attachments: Attachment[];
-  effort: EffortLevel;
-  planMode: boolean;
-  runMode: RunMode;
-  lastRunAt?: string;
 }
 
 export interface ScatterNode {
@@ -117,27 +107,6 @@ export interface OpenProjectResult {
   document: ScatterDocument;
 }
 
-export interface AssistantRunInput {
-  provider: AssistantProvider;
-  projectPath: string;
-  threadName: string;
-  markdown: string;
-  imagePaths: string[];
-  effort: EffortLevel;
-  planMode: boolean;
-}
-
-export interface AssistantRunResult {
-  provider: AssistantProvider;
-  threadId: string;
-  turnId?: string;
-  cwd: string;
-}
-
-export interface AccessibilityPermissionStatus {
-  trusted: boolean;
-}
-
 export interface AppUpdateState {
   status: AppUpdateStatus;
   currentVersion: string;
@@ -150,6 +119,3 @@ export interface AppUpdateState {
   canCheck: boolean;
   canInstall: boolean;
 }
-
-export type CodexRunInput = Omit<AssistantRunInput, "provider">;
-export type CodexRunResult = Omit<AssistantRunResult, "provider">;

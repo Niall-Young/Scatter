@@ -1,11 +1,8 @@
 import { contextBridge, ipcRenderer } from "electron";
 import type {
-  AccessibilityPermissionStatus,
   AchievementState,
   AppSettings,
   AppUpdateState,
-  AssistantRunInput,
-  AssistantRunResult,
   Attachment,
   AttachmentInput,
   OpenProjectResult,
@@ -29,14 +26,6 @@ const api = {
       return () => ipcRenderer.removeListener(channel, wrappedListener);
     }
   },
-  accessibility: {
-    getStatus: (): Promise<AccessibilityPermissionStatus> => ipcRenderer.invoke("scatter:accessibility:get-status"),
-    request: (): Promise<AccessibilityPermissionStatus> => ipcRenderer.invoke("scatter:accessibility:request"),
-    openSettings: (): Promise<void> => ipcRenderer.invoke("scatter:accessibility:open-settings"),
-    openGuide: (): Promise<AccessibilityPermissionStatus> => ipcRenderer.invoke("scatter:accessibility:open-guide"),
-    closeGuide: (): Promise<void> => ipcRenderer.invoke("scatter:accessibility:close-guide"),
-    resetPermission: (): Promise<AccessibilityPermissionStatus> => ipcRenderer.invoke("scatter:accessibility:reset-permission")
-  },
   getRecentProjects: (): Promise<ScatterProjectInfo[]> => ipcRenderer.invoke("scatter:get-recent-projects"),
   removeRecentProject: (projectPath: string): Promise<ScatterProjectInfo[]> =>
     ipcRenderer.invoke("scatter:remove-recent-project", projectPath),
@@ -55,8 +44,7 @@ const api = {
     ipcRenderer.invoke("scatter:save-clipboard-image", projectPath),
   saveClipboardFiles: (projectPath: string): Promise<Attachment[]> =>
     ipcRenderer.invoke("scatter:save-clipboard-files", projectPath),
-  showInFolder: (targetPath: string): Promise<void> => ipcRenderer.invoke("scatter:show-in-folder", targetPath),
-  runAssistant: (input: AssistantRunInput): Promise<AssistantRunResult> => ipcRenderer.invoke("scatter:run-assistant", input)
+  showInFolder: (targetPath: string): Promise<void> => ipcRenderer.invoke("scatter:show-in-folder", targetPath)
 };
 
 contextBridge.exposeInMainWorld("scatter", api);

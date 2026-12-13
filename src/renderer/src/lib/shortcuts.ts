@@ -7,7 +7,6 @@ export const shortcuts = {
   openSettings: "⌘,",
   panTool: "H",
   redo: "⌘⇧Z",
-  runCurrentTask: "⌘↩",
   selectTool: "V",
   taskList: "⌘⇧T",
   toggleSidebar: "⌘B",

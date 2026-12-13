@@ -1,7 +1,6 @@
 import { create } from "zustand";
 import type {
   Attachment,
-  RunMode,
   ScatterDocument,
   ScatterEdge,
   ScatterNode,
@@ -58,7 +57,6 @@ interface ScatterState {
   setTheme: (theme: "light" | "dark") => void;
   setStatus: (status: string) => void;
   setSaving: (isSaving: boolean) => void;
-  markNodeRun: (nodeId: string, runMode: RunMode) => void;
 }
 
 function cloneEdgeForHistory(edge: ScatterEdge): ScatterEdge {
@@ -72,15 +70,14 @@ function cloneEdgeForHistory(edge: ScatterEdge): ScatterEdge {
 
 function cloneNodeForHistory(node: ScatterNode): ScatterNode {
   const { selected: _selected, data, ...nodeRest } = node;
-  const { lastRunAt: _lastRunAt, attachments, ...dataRest } = data;
 
   return {
     ...nodeRest,
     type: "task",
     position: { ...node.position },
     data: {
-      ...dataRest,
-      attachments: attachments.map((attachment) => ({ ...attachment }))
+      ...data,
+      attachments: data.attachments.map((attachment) => ({ ...attachment }))
     }
   } as ScatterNode;
 }
@@ -98,28 +95,6 @@ function snapshotsEqual(left: CanvasSnapshot, right: CanvasSnapshot): boolean {
 
 function pushHistory(past: CanvasSnapshot[], snapshot: CanvasSnapshot): CanvasSnapshot[] {
   return [...past, snapshot].slice(-MAX_HISTORY_LENGTH);
-}
-
-function restoreSnapshotNodes(snapshot: CanvasSnapshot, currentNodes: ScatterNode[], selectedNodeId: string | null): ScatterNode[] {
-  const lastRunAtByNodeId = new Map(
-    currentNodes
-      .filter((node) => Boolean(node.data.lastRunAt))
-      .map((node) => [node.id, node.data.lastRunAt])
-  );
-
-  return snapshot.nodes.map((node) => {
-    const restoredNode = cloneNodeForHistory(node);
-    const lastRunAt = lastRunAtByNodeId.get(node.id);
-
-    return {
-      ...restoredNode,
-      selected: selectedNodeId === node.id,
-      data: {
-        ...restoredNode.data,
-        ...(lastRunAt ? { lastRunAt } : {})
-      }
-    };
-  });
 }
 
 function historyFlags(history: CanvasHistory): Pick<ScatterState, "canUndo" | "canRedo"> {
@@ -142,7 +117,7 @@ export const useScatterStore = create<ScatterState>((set, get) => {
     const selectedNodeId = state.selectedNodeId && snapshot.nodes.some((node) => node.id === state.selectedNodeId) ? state.selectedNodeId : null;
 
     set({
-      nodes: restoreSnapshotNodes(snapshot, state.nodes, selectedNodeId),
+      nodes: snapshot.nodes.map((node) => ({ ...cloneNodeForHistory(node), selected: selectedNodeId === node.id })),
       edges: snapshot.edges.map(cloneEdgeForHistory),
       selectedNodeId
     });
@@ -369,21 +344,6 @@ export const useScatterStore = create<ScatterState>((set, get) => {
     setDrawer: (drawer) => set({ drawer }),
     setTheme: (theme) => set({ theme }),
     setStatus: (status) => set({ status }),
-    setSaving: (isSaving) => set({ isSaving }),
-    markNodeRun: (nodeId, runMode) =>
-      set({
-        nodes: get().nodes.map((node) =>
-          node.id === nodeId
-            ? {
-                ...node,
-                data: {
-                  ...node.data,
-                  runMode,
-                  lastRunAt: new Date().toISOString()
-                }
-              }
-            : node
-        )
-      })
+    setSaving: (isSaving) => set({ isSaving })
   };
 });

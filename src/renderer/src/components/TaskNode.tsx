@@ -1,26 +1,19 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactElement } from "react";
 import { Handle, Position, useUpdateNodeInternals, type Node, type NodeProps } from "@xyflow/react";
 import * as RadixDropdownMenu from "@radix-ui/react-dropdown-menu";
-import type { EffortLevel, RunMode, ScatterNodeData } from "../../../shared/types";
+import type { ScatterNodeData } from "../../../shared/types";
 import { useI18n } from "../lib/i18n";
-import { shortcuts } from "../lib/shortcuts";
-import { effortLabelKey } from "../lib/translations";
 import { formatBytes } from "../lib/utils";
 import { useScatterStore } from "../store/scatterStore";
 import { ActionMenuItem } from "./ui/action-menu-item";
-import { DropdownMenu, DropdownMenuItem } from "./ui/dropdown-menu";
-import { DropdownTrigger } from "./ui/dropdown-trigger";
 import { IconButton } from "./ui/icon-button";
 import { Icon } from "./ui/icon";
-import { Switch } from "./ui/switch";
 import { TooltipAnchor } from "./ui/tooltip";
 import { UploadChip } from "./ui/upload-chip";
 
 type TaskNodeProps = NodeProps<Node<ScatterNodeData, "task">>;
 type EditableField = "title" | "body";
 type ConnectedNodeSide = "left" | "right";
-
-const effortOptions: EffortLevel[] = ["low", "medium", "high", "xhigh"];
 
 function fitTextareaHeight(textarea: HTMLTextAreaElement | null): boolean {
   if (!textarea) return false;
@@ -41,7 +34,6 @@ interface RuntimeActions {
   createConnectedNode: (nodeId: string, side: ConnectedNodeSide) => void;
   duplicateNode: (nodeId: string) => void;
   deleteNode: (nodeId: string) => void;
-  runNode: (nodeId: string, mode: RunMode) => Promise<void>;
 }
 
 export let taskNodeActions: RuntimeActions | null = null;
@@ -53,7 +45,6 @@ export function setTaskNodeActions(actions: RuntimeActions): void {
 function TaskNodeComponent({ id, data, selected }: TaskNodeProps): ReactElement {
   const { t } = useI18n();
   const updateNodeInternals = useUpdateNodeInternals();
-  const rootRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLInputElement>(null);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
   const pointerStartedSelectedRef = useRef(false);
@@ -64,14 +55,10 @@ function TaskNodeComponent({ id, data, selected }: TaskNodeProps): ReactElement 
   // Keep IME edits local until composition ends so store/autosave updates do not commit raw pinyin.
   const titleDraftRef = useRef(data.title);
   const bodyDraftRef = useRef(data.body);
-  const [effortMenuOpen, setEffortMenuOpen] = useState(false);
   const [editingField, setEditingField] = useState<EditableField | null>(null);
   const [titleDraft, setTitleDraft] = useState(data.title);
   const [bodyDraft, setBodyDraft] = useState(data.body);
 
-  const runMode = data.runMode || "flow";
-  const effort = data.effort || "xhigh";
-  const effortLabel = t(effortLabelKey(effort));
   const hasBody = bodyDraft.trim().length > 0;
   const hasParent = useScatterStore((state) =>
     state.edges.some((edge) => edge.target === id && state.nodes.some((node) => node.id === edge.source))
@@ -167,18 +154,6 @@ function TaskNodeComponent({ id, data, selected }: TaskNodeProps): ReactElement 
       bodyRef.current?.setSelectionRange(valueLength, valueLength);
     }
   }, [editingField]);
-
-  useEffect(() => {
-    if (!effortMenuOpen) return;
-
-    function handlePointerDown(event: PointerEvent): void {
-      if (event.target instanceof Node && rootRef.current?.contains(event.target)) return;
-      setEffortMenuOpen(false);
-    }
-
-    document.addEventListener("pointerdown", handlePointerDown);
-    return () => document.removeEventListener("pointerdown", handlePointerDown);
-  }, [effortMenuOpen]);
 
   const handleEditablePointerDown = useCallback(() => {
     pointerStartedSelectedRef.current = selected;
@@ -344,7 +319,7 @@ function TaskNodeComponent({ id, data, selected }: TaskNodeProps): ReactElement 
   );
 
   return (
-    <div ref={rootRef} className={`task-node ${selected ? "is-selected" : ""}`}>
+    <div className={`task-node ${selected ? "is-selected" : ""}`}>
       <Handle type="target" position={Position.Left} className="node-handle" isConnectableStart={!hasParent} isConnectableEnd={!hasParent}>
         {hasParent ? (
           <span className="node-edge-cap" aria-hidden="true" />
@@ -379,16 +354,8 @@ function TaskNodeComponent({ id, data, selected }: TaskNodeProps): ReactElement 
           onCompositionEnd={handleCompositionEnd}
           onChange={handleTitleChange}
         />
-        <TooltipAnchor className="nodrag" label={hasBody ? t("task.run") : t("task.runEmpty")} shortcut={shortcuts.runCurrentTask}>
-          <IconButton
-            className="nodrag"
-            filled={false}
-            icon="play-1"
-            size="lg"
-            aria-label={hasBody ? t("task.run") : t("task.runEmpty")}
-            disabled={!hasBody}
-            onClick={() => taskNodeActions?.runNode(id, runMode)}
-          />
+        <TooltipAnchor className="nodrag" label={t("task.addAttachment")}>
+          <IconButton className="nodrag" filled={false} icon="paperclip" size="lg" aria-label={t("task.addAttachment")} onClick={() => taskNodeActions?.chooseFilesForNode(id)} />
         </TooltipAnchor>
         <TooltipAnchor className="nodrag" label={t("task.more")}>
           <RadixDropdownMenu.Root>
@@ -397,9 +364,6 @@ function TaskNodeComponent({ id, data, selected }: TaskNodeProps): ReactElement 
             </RadixDropdownMenu.Trigger>
             <RadixDropdownMenu.Portal>
               <RadixDropdownMenu.Content className="dropdown-content node-action-menu" sideOffset={8} align="end">
-                <RadixDropdownMenu.Item asChild>
-                  <ActionMenuItem icon="play" label={t("task.runNodeOnly")} onClick={() => taskNodeActions?.runNode(id, "node")} />
-                </RadixDropdownMenu.Item>
                 <RadixDropdownMenu.Item asChild>
                   <ActionMenuItem icon="copy" label={t("task.copy")} onClick={() => taskNodeActions?.duplicateNode(id)} />
                 </RadixDropdownMenu.Item>
@@ -451,46 +415,6 @@ function TaskNodeComponent({ id, data, selected }: TaskNodeProps): ReactElement 
             ))}
           </div>
         ) : null}
-
-        <div className="task-node-footer">
-          <TooltipAnchor className="nodrag" label={t("task.addAttachment")}>
-            <IconButton className="nodrag" filled={false} icon="plus-lg" size="lg" aria-label={t("task.addAttachment")} onClick={() => taskNodeActions?.chooseFilesForNode(id)} />
-          </TooltipAnchor>
-          <div className="task-node-settings">
-            <div className="task-node-effort-picker">
-              <DropdownTrigger
-                className="nodrag"
-                label={effortLabel}
-                size="lg"
-                aria-haspopup="menu"
-                aria-expanded={effortMenuOpen}
-                onClick={() => setEffortMenuOpen((open) => !open)}
-              />
-              {effortMenuOpen ? (
-                <DropdownMenu className="task-node-effort-menu" role="menu">
-                  {effortOptions.map((option) => (
-                    <DropdownMenuItem
-                      key={option}
-                      label={t(effortLabelKey(option))}
-                      selected={option === effort}
-                      role="menuitemradio"
-                      aria-checked={option === effort}
-                      onClick={() => {
-                        taskNodeActions?.updateNodeData(id, { effort: option });
-                        setEffortMenuOpen(false);
-                      }}
-                    />
-                  ))}
-                </DropdownMenu>
-              ) : null}
-            </div>
-            <Switch
-              checked={data.planMode}
-              label={t("task.planMode")}
-              onCheckedChange={(checked) => taskNodeActions?.updateNodeData(id, { planMode: checked })}
-            />
-          </div>
-        </div>
       </div>
       <Handle type="source" position={Position.Right} className="node-handle">
         {hasChild ? <span className="node-edge-cap" aria-hidden="true" /> : null}

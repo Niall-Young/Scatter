@@ -27,12 +27,9 @@ import { nanoid } from "nanoid";
 import type {
   AchievementState,
   AppUpdateState,
-  AssistantProvider,
-  Attachment,
   AttachmentInput,
   LanguagePreference,
   OpenProjectResult,
-  RunMode,
   ScatterDocument,
   ScatterEdge,
   ScatterNode,
@@ -48,8 +45,6 @@ import { createTranslator } from "./lib/translations";
 import { achievements, type AchievementDefinition } from "./lib/achievements";
 import { AchievementToast } from "./components/AchievementToast";
 import { AchievementsWall } from "./components/AchievementsWall";
-import { AccessibilityPermissionDialog } from "./components/AccessibilityPermissionDialog";
-import { AssistantProviderPreferenceDialog } from "./components/AssistantProviderPreferenceDialog";
 import { Sidebar } from "./components/Sidebar";
 import { ScatterEdge as ScatterFlowEdge } from "./components/ScatterEdge";
 import { SearchDialog } from "./components/SearchDialog";
@@ -71,7 +66,7 @@ const edgeTypes = { scatter: ScatterFlowEdge } satisfies EdgeTypes;
 const defaultEdgeOptions = { type: "scatter" };
 const proOptions = { hideAttribution: true };
 const TASK_NODE_WIDTH = 400;
-const TASK_NODE_HEIGHT = 220;
+const TASK_NODE_HEIGHT = 170;
 const TASK_NODE_HORIZONTAL_GAP = 180;
 const TASK_NODE_VERTICAL_GAP = 72;
 const NODE_CONNECT_BUTTON_SIZE = 20;
@@ -394,10 +389,7 @@ function emptyNode(position: { x: number; y: number }, existingNodes: ScatterNod
     data: {
       title: defaultTaskTitle(existingNodes, t),
       body: "",
-      attachments: [],
-      effort: "xhigh",
-      planMode: false,
-      runMode: "flow"
+      attachments: []
     }
   };
 }
@@ -539,8 +531,7 @@ function App(): ReactElement {
     setTheme,
     setStatus,
     setSaving,
-    removeAttachment,
-    markNodeRun
+    removeAttachment
   } = useScatterStore();
 
   const [recentProjects, setRecentProjects] = useState<ScatterProjectInfo[]>([]);
@@ -555,18 +546,10 @@ function App(): ReactElement {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [settingsLoaded, setSettingsLoaded] = useState(false);
   const [themePreference, setThemePreference] = useState<ThemePreference>(defaultAppSettings.themePreference);
   const [systemTheme, setSystemTheme] = useState<"light" | "dark">(() => systemColorTheme());
   const [language, setLanguage] = useState<LanguagePreference>(defaultAppSettings.language);
   const [translucentBackground, setTranslucentBackground] = useState<boolean>(defaultAppSettings.translucentBackground);
-  const [assistantProvider, setAssistantProvider] = useState<AssistantProvider>(defaultAppSettings.assistantProvider);
-  const [assistantProviderOnboardingCompleted, setAssistantProviderOnboardingCompleted] = useState<boolean>(
-    defaultAppSettings.assistantProviderOnboardingCompleted
-  );
-  const [assistantProviderPreferenceOpen, setAssistantProviderPreferenceOpen] = useState(false);
-  const [accessibilityPermissionOpen, setAccessibilityPermissionOpen] = useState(false);
-  const [accessibilityTrusted, setAccessibilityTrusted] = useState<boolean | null>(null);
   const [updateState, setUpdateState] = useState<AppUpdateState>(initialUpdateState);
   const [markdownPanelRatio, setMarkdownPanelRatio] = useState(MARKDOWN_PANEL_DEFAULT_RATIO);
   const [isResizingMarkdownPanel, setIsResizingMarkdownPanel] = useState(false);
@@ -585,7 +568,6 @@ function App(): ReactElement {
   const appVersion = windowSearchParams.get("version")?.trim() || "0.0.0";
   const appPlatform = windowSearchParams.get("platform")?.trim() || "darwin";
   const isWindows = appPlatform === "win32";
-  const supportsMacAutomation = appPlatform === "darwin";
   const saveTimerRef = useRef<number | null>(null);
   const loadedProjectPathRef = useRef<string | null>(null);
   const skipNextAutosavePathRef = useRef<string | null>(null);
@@ -605,10 +587,6 @@ function App(): ReactElement {
   const achievementsLoadedRef = useRef(false);
   const settingsSnapshotRef = useRef<SettingsValues | null>(null);
   const settingsSaveRequestedRef = useRef(false);
-  const assistantRunInFlightRef = useRef(false);
-  const accessibilityStartupPromptShownRef = useRef(false);
-  const accessibilityPromptDismissedRef = useRef(false);
-  const [taskRunModeOverride, setTaskRunModeOverride] = useState<{ nodeId: string; mode: RunMode } | null>(null);
   const t = useMemo(() => createTranslator(language), [language]);
 
   const selectedNode = useMemo(
@@ -616,8 +594,6 @@ function App(): ReactElement {
     [nodes, selectedNodeId]
   );
 
-  const selectedRunModeOverride = taskRunModeOverride && taskRunModeOverride.nodeId === selectedNode?.id ? taskRunModeOverride.mode : null;
-  const selectedRunMode = selectedRunModeOverride ?? selectedNode?.data.runMode ?? "flow";
   const isCanvasView = activeView === "canvas";
   const isAchievementsView = activeView === "achievements";
   const panModeActive = canvasTool === "pan" || spacePanActive;
@@ -655,18 +631,11 @@ function App(): ReactElement {
   }, [clearConnectionHoverTarget, connectionPreview, nodes]);
 
   const zoomPercent = Math.round(viewportZoom * 100);
-  const markdownResult = useMemo(
+  const markdown = useMemo(
     () =>
       project && selectedNode
-        ? buildMarkdown(nodes, edges, selectedNode.id, "flow", project.name, project.path, language)
-        : {
-            markdown: "",
-            nodes: [],
-            attachments: [],
-            imagePaths: [],
-            planMode: false,
-            hasCycle: false
-          },
+        ? buildMarkdown(nodes, edges, selectedNode.id, "flow", project.name, project.path, language).markdown
+        : "",
     [edges, language, nodes, project, selectedNode]
   );
 
@@ -810,8 +779,6 @@ function App(): ReactElement {
     setThemePreference(values.themePreference);
     setLanguage(values.language);
     setTranslucentBackground(values.translucentBackground);
-    setAssistantProvider(values.assistantProvider);
-    setAssistantProviderOnboardingCompleted(values.assistantProviderOnboardingCompleted);
   }, []);
 
   useEffect(() => {
@@ -820,40 +787,26 @@ function App(): ReactElement {
     window.scatter
       .getSettings()
       .then((settings) => {
-        if (!cancelled) {
-          applySettingsValues(settings);
-          setSettingsLoaded(true);
-          if (!isSplashWindow && !settings.assistantProviderOnboardingCompleted) {
-            setAssistantProviderPreferenceOpen(true);
-          }
-        }
+        if (!cancelled) applySettingsValues(settings);
       })
       .catch(() => {
-        if (!cancelled) {
-          applySettingsValues(defaultAppSettings);
-          setSettingsLoaded(true);
-          if (!isSplashWindow) {
-            setAssistantProviderPreferenceOpen(true);
-          }
-        }
+        if (!cancelled) applySettingsValues(defaultAppSettings);
       });
 
     return () => {
       cancelled = true;
     };
-  }, [applySettingsValues, isSplashWindow]);
+  }, [applySettingsValues]);
 
   const openSettingsDialog = useCallback((): void => {
     settingsSaveRequestedRef.current = false;
     settingsSnapshotRef.current = {
       themePreference,
       language,
-      translucentBackground,
-      assistantProvider,
-      assistantProviderOnboardingCompleted
+      translucentBackground
     };
     setSettingsOpen(true);
-  }, [assistantProvider, assistantProviderOnboardingCompleted, language, themePreference, translucentBackground]);
+  }, [language, themePreference, translucentBackground]);
 
   const handleSettingsOpenChange = useCallback(
     (open: boolean): void => {
@@ -894,140 +847,6 @@ function App(): ReactElement {
     },
     [applySettingsValues, setStatus, t]
   );
-
-  const saveAssistantProviderPreference = useCallback(
-    async (nextAssistantProvider: AssistantProvider): Promise<void> => {
-      const savedSettings = await window.scatter.saveSettings({
-        themePreference,
-        language,
-        translucentBackground,
-        assistantProvider: nextAssistantProvider,
-        assistantProviderOnboardingCompleted: true
-      });
-      applySettingsValues(savedSettings);
-      setAssistantProviderPreferenceOpen(false);
-    },
-    [applySettingsValues, language, themePreference, translucentBackground]
-  );
-
-  const dismissAssistantProviderPreference = useCallback(async (): Promise<void> => {
-    const savedSettings = await window.scatter.saveSettings({
-      themePreference,
-      language,
-      translucentBackground,
-      assistantProvider,
-      assistantProviderOnboardingCompleted: true
-    });
-    applySettingsValues(savedSettings);
-    setAssistantProviderPreferenceOpen(false);
-  }, [applySettingsValues, assistantProvider, language, themePreference, translucentBackground]);
-
-  const refreshAccessibilityPermission = useCallback(async (): Promise<boolean> => {
-    if (!supportsMacAutomation) {
-      setAccessibilityTrusted(true);
-      setAccessibilityPermissionOpen(false);
-      return true;
-    }
-
-    const status = await window.scatter.accessibility.getStatus();
-    setAccessibilityTrusted(status.trusted);
-    if (status.trusted) {
-      setAccessibilityPermissionOpen(false);
-      void window.scatter.accessibility.closeGuide().catch(() => undefined);
-    }
-    return status.trusted;
-  }, [supportsMacAutomation]);
-
-  const openAccessibilityGuide = useCallback(async (): Promise<void> => {
-    if (!supportsMacAutomation) return;
-
-    const resetStatus = await window.scatter.accessibility.resetPermission();
-    setAccessibilityTrusted(resetStatus.trusted);
-    const guideStatus = await window.scatter.accessibility.openGuide();
-    setAccessibilityTrusted(guideStatus.trusted);
-    if (guideStatus.trusted) {
-      setAccessibilityPermissionOpen(false);
-      void window.scatter.accessibility.closeGuide().catch(() => undefined);
-      return;
-    }
-  }, [supportsMacAutomation]);
-
-  const dismissAccessibilityPermission = useCallback((): void => {
-    accessibilityPromptDismissedRef.current = true;
-    setAccessibilityPermissionOpen(false);
-    void window.scatter.accessibility.closeGuide().catch(() => undefined);
-  }, []);
-
-  const ensureAccessibilityPermission = useCallback(async (): Promise<boolean> => {
-    if (!supportsMacAutomation) return true;
-
-    try {
-      const trusted = await refreshAccessibilityPermission();
-      if (trusted) return true;
-      accessibilityPromptDismissedRef.current = false;
-      setAccessibilityPermissionOpen(true);
-      setStatus(t("status.accessibilityPermissionRequired"));
-      return false;
-    } catch {
-      setAccessibilityPermissionOpen(true);
-      setStatus(t("status.accessibilityPermissionRequired"));
-      return false;
-    }
-  }, [refreshAccessibilityPermission, setStatus, supportsMacAutomation, t]);
-
-  useEffect(() => {
-    if (
-      !supportsMacAutomation ||
-      isSplashWindow ||
-      !settingsLoaded ||
-      assistantProviderPreferenceOpen ||
-      accessibilityStartupPromptShownRef.current
-    ) {
-      return;
-    }
-    accessibilityStartupPromptShownRef.current = true;
-    let cancelled = false;
-
-    window.scatter.accessibility
-      .getStatus()
-      .then((status) => {
-        if (cancelled) return;
-        setAccessibilityTrusted(status.trusted);
-        if (!status.trusted && !accessibilityPromptDismissedRef.current) {
-          setAccessibilityPermissionOpen(true);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setAccessibilityPermissionOpen(true);
-        }
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [assistantProviderPreferenceOpen, isSplashWindow, settingsLoaded, supportsMacAutomation]);
-
-  useEffect(() => {
-    if (isSplashWindow || !supportsMacAutomation) return undefined;
-
-    const handleFocus = (): void => {
-      void refreshAccessibilityPermission().catch(() => undefined);
-    };
-
-    window.addEventListener("focus", handleFocus);
-    return () => window.removeEventListener("focus", handleFocus);
-  }, [isSplashWindow, refreshAccessibilityPermission, supportsMacAutomation]);
-
-  useEffect(() => {
-    if (isSplashWindow || !supportsMacAutomation || !accessibilityPermissionOpen || accessibilityTrusted === true) return undefined;
-
-    const timer = window.setInterval(() => {
-      void refreshAccessibilityPermission().catch(() => undefined);
-    }, 1500);
-
-    return () => window.clearInterval(timer);
-  }, [accessibilityPermissionOpen, accessibilityTrusted, isSplashWindow, refreshAccessibilityPermission, supportsMacAutomation]);
 
   useEffect(() => {
     if (!isSplashWindow) {
@@ -1130,8 +949,6 @@ function App(): ReactElement {
     function canvasShortcutBlocked(event: KeyboardEvent): boolean {
       return (
         !isCanvasView ||
-        assistantProviderPreferenceOpen ||
-        accessibilityPermissionOpen ||
         settingsOpen ||
         searchOpen ||
         isEditableTarget(event.target)
@@ -1195,14 +1012,14 @@ function App(): ReactElement {
       window.removeEventListener("blur", resetTransientCanvasKeys);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
-  }, [accessibilityPermissionOpen, assistantProviderPreferenceOpen, isCanvasView, searchOpen, settingsOpen]);
+  }, [isCanvasView, searchOpen, settingsOpen]);
 
   useEffect(() => {
-    if (isCanvasView && !assistantProviderPreferenceOpen && !accessibilityPermissionOpen && !settingsOpen && !searchOpen) return;
+    if (isCanvasView && !settingsOpen && !searchOpen) return;
     setSpacePanActive(false);
     setShiftSelectionActive(false);
     setShiftSelectionDragging(false);
-  }, [accessibilityPermissionOpen, assistantProviderPreferenceOpen, isCanvasView, searchOpen, settingsOpen]);
+  }, [isCanvasView, searchOpen, settingsOpen]);
 
   const hydrateProject = useCallback(
     async (result: OpenProjectResult | null) => {
@@ -1403,59 +1220,6 @@ function App(): ReactElement {
     return node;
   }, [getVisibleCanvasCenterPosition, nodes, project, replaceCanvasLive, selectedNodeId, setSelectedNodeId, t]);
 
-  const runNode = useCallback(
-    async (nodeId: string, mode: RunMode) => {
-      if (!project) return;
-      const node = nodes.find((item) => item.id === nodeId);
-      if (!node) return;
-      const result = buildMarkdown(nodes, edges, nodeId, mode, project.name, project.path, language);
-      if (result.nodes.every((item) => item.data.body.trim().length === 0)) {
-        setStatus(t("status.cannotSendEmpty"));
-        return;
-      }
-      if (isWindows) {
-        try {
-          await navigator.clipboard.writeText(result.markdown);
-          setStatus(t("status.manualRunnerCopied"));
-        } catch {
-          setStatus(t("status.manualRunnerCopyFailed"));
-        }
-        return;
-      }
-      if (assistantRunInFlightRef.current) {
-        setStatus(t("status.sendingAssistant"));
-        return;
-      }
-      if (!(await ensureAccessibilityPermission())) {
-        return;
-      }
-      const threadName = mode === "flow" ? `Scatter Flow: ${node.data.title || t("drawer.unnamedTask")}` : `Scatter: ${node.data.title || t("drawer.unnamedTask")}`;
-      assistantRunInFlightRef.current = true;
-      setStatus(t("status.sendingAssistant"));
-      try {
-        const runResult = await window.scatter.runAssistant({
-          provider: assistantProvider,
-          projectPath: project.path,
-          threadName,
-          markdown: result.markdown,
-          imagePaths: result.imagePaths,
-          effort: node.data.effort || "xhigh",
-          planMode: result.planMode
-        });
-        markNodeRun(nodeId, mode);
-        if (runResult.provider === "codex") {
-          await refreshAchievements({ notify: true });
-        }
-        setStatus(t("status.sentAssistant"));
-      } catch (error) {
-        setStatus(error instanceof Error ? error.message : t("status.sendAssistantFailed"));
-      } finally {
-        assistantRunInFlightRef.current = false;
-      }
-    },
-    [assistantProvider, edges, ensureAccessibilityPermission, isWindows, language, markNodeRun, nodes, project, refreshAchievements, setStatus, t]
-  );
-
   const duplicateNode = useCallback(
     (nodeId: string) => {
       const source = nodes.find((node) => node.id === nodeId);
@@ -1514,10 +1278,9 @@ function App(): ReactElement {
       removeAttachment,
       createConnectedNode,
       duplicateNode,
-      deleteNode,
-      runNode
+      deleteNode
     });
-  }, [addFilesToNode, beginHistoryTransaction, chooseFilesForNode, commitHistoryTransaction, createConnectedNode, deleteNode, duplicateNode, removeAttachment, runNode, updateNodeData]);
+  }, [addFilesToNode, beginHistoryTransaction, chooseFilesForNode, commitHistoryTransaction, createConnectedNode, deleteNode, duplicateNode, removeAttachment, updateNodeData]);
 
   const onNodesChange = useCallback(
     (changes: NodeChange<ScatterNode>[]) => {
@@ -1846,7 +1609,7 @@ function App(): ReactElement {
 
   const handlePaste = useCallback(
     async (event: React.ClipboardEvent) => {
-      if (!project || !isCanvasView || assistantProviderPreferenceOpen || accessibilityPermissionOpen || settingsOpen || searchOpen) return;
+      if (!project || !isCanvasView || settingsOpen || searchOpen) return;
 
       const files = event.clipboardData.files;
       if (files.length > 0) {
@@ -1914,8 +1677,6 @@ function App(): ReactElement {
     [
       addFilesToNode,
       appendAttachments,
-      accessibilityPermissionOpen,
-      assistantProviderPreferenceOpen,
       beginHistoryTransaction,
       cancelHistoryTransaction,
       commitHistoryTransaction,
@@ -1935,8 +1696,6 @@ function App(): ReactElement {
       if (
         !project ||
         !isCanvasView ||
-        assistantProviderPreferenceOpen ||
-        accessibilityPermissionOpen ||
         settingsOpen ||
         searchOpen ||
         event.dataTransfer.files.length === 0
@@ -1959,15 +1718,8 @@ function App(): ReactElement {
         setStatus(error instanceof Error ? error.message : t("status.addAttachmentFailed"));
       }
     },
-    [accessibilityPermissionOpen, addFilesToNode, assistantProviderPreferenceOpen, beginHistoryTransaction, cancelHistoryTransaction, commitHistoryTransaction, ensureTargetNode, isCanvasView, project, searchOpen, settingsOpen, setStatus, t]
+    [addFilesToNode, beginHistoryTransaction, cancelHistoryTransaction, commitHistoryTransaction, ensureTargetNode, isCanvasView, project, searchOpen, settingsOpen, setStatus, t]
   );
-
-  const runActiveNode = useCallback(() => {
-    if (!isCanvasView) return;
-    if (!selectedNode) return;
-    setTaskRunModeOverride({ nodeId: selectedNode.id, mode: "flow" });
-    void runNode(selectedNode.id, "flow");
-  }, [isCanvasView, runNode, selectedNode]);
 
   const fitCanvas = useCallback(() => {
     if (!isCanvasView) return;
@@ -1999,7 +1751,7 @@ function App(): ReactElement {
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent): void {
-      if (assistantProviderPreferenceOpen || accessibilityPermissionOpen || settingsOpen || searchOpen || isEditableTarget(event.target)) {
+      if (settingsOpen || searchOpen || isEditableTarget(event.target)) {
         return;
       }
 
@@ -2040,12 +1792,6 @@ function App(): ReactElement {
           } else {
             undo();
           }
-          return;
-        }
-
-        if (project && !event.shiftKey && event.key === "Enter") {
-          event.preventDefault();
-          runActiveNode();
           return;
         }
 
@@ -2107,9 +1853,7 @@ function App(): ReactElement {
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [
-    accessibilityPermissionOpen,
     addNode,
-    assistantProviderPreferenceOpen,
     createProject,
     deleteNode,
     deleteSelectedEdges,
@@ -2118,7 +1862,6 @@ function App(): ReactElement {
     openSettingsDialog,
     project,
     redo,
-    runActiveNode,
     searchOpen,
     selectedEdgeIds,
     selectedNodeId,
@@ -2129,8 +1872,7 @@ function App(): ReactElement {
   ]);
 
   const focusCanvasNode = useCallback(
-    (nodeId: string, mode: RunMode) => {
-      setTaskRunModeOverride({ nodeId, mode });
+    (nodeId: string) => {
       setSelectedNodeId(nodeId);
       replaceCanvasLive({ nodes: nodes.map((node) => ({ ...node, selected: node.id === nodeId })) });
 
@@ -2232,13 +1974,11 @@ function App(): ReactElement {
         <Topbar
           activeDrawer={isCanvasView ? drawer : null}
           canOpenMarkdown={isCanvasView && Boolean(selectedNode)}
-          canRun={isCanvasView && Boolean(selectedNode)}
           sidebarCollapsed={sidebarCollapsed}
           updateState={updateState}
           disabled={!project || !isCanvasView}
           onCreateProject={createProject}
           onUpdate={() => void runTopbarUpdateAction()}
-          onRunActive={runActiveNode}
           onOpenTasks={toggleTasksDrawer}
           onOpenMarkdown={toggleMarkdownDrawer}
           onToggleSidebar={() => setSidebarCollapsed((collapsed) => !collapsed)}
@@ -2395,10 +2135,8 @@ function App(): ReactElement {
                 nodes={nodes}
                 edges={edges}
                 selectedNodeId={selectedNodeId}
-                markdown={markdownResult.markdown}
-                currentRunMode={selectedRunMode}
+                markdown={markdown}
                 onSelectNode={focusCanvasNode}
-                onRunNode={runNode}
               />
             </>
           ) : (
@@ -2414,23 +2152,10 @@ function App(): ReactElement {
         themePreference={themePreference}
         language={language}
         translucentBackground={translucentBackground}
-        assistantProvider={assistantProvider}
-        assistantProviderOnboardingCompleted={assistantProviderOnboardingCompleted}
         showTranslucentBackground={!isWindows}
         onOpenChange={handleSettingsOpenChange}
         onPreview={applySettingsValues}
         onSave={handleSaveSettings}
-      />
-      <AssistantProviderPreferenceDialog
-        assistantProvider={assistantProvider}
-        open={assistantProviderPreferenceOpen}
-        onDismiss={dismissAssistantProviderPreference}
-        onSave={saveAssistantProviderPreference}
-      />
-      <AccessibilityPermissionDialog
-        open={supportsMacAutomation && accessibilityPermissionOpen && accessibilityTrusted !== true}
-        onDismiss={dismissAccessibilityPermission}
-        onOpenGuide={openAccessibilityGuide}
       />
       <SearchDialog
         open={searchOpen}

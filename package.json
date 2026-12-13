@@ -1,18 +1,16 @@
 {
   "name": "scatter",
   "version": "5.1.26",
-  "description": "A local multimodal canvas that sends structured node flows to Codex.",
+  "description": "A local canvas for organizing tasks, attachments and connections into Markdown.",
   "main": "out/main/index.js",
   "type": "module",
   "private": true,
   "scripts": {
-    "predev": "npm run build:accessibility-guide",
     "dev": "electron-vite dev",
-    "build:accessibility-guide": "node scripts/build-accessibility-guide.mjs",
     "build:app": "npm run typecheck && electron-vite build",
     "test:update-cleanup": "node scripts/test-update-cleanup.mjs",
     "typecheck": "tsc --noEmit",
-    "build": "npm run build:accessibility-guide && npm run build:app",
+    "build": "npm run build:app",
     "preview": "electron-vite preview",
     "pack": "npm run build && electron-builder --dir",
     "dist:mac": "npm run build && electron-builder --mac",
@@ -46,17 +44,8 @@
     ],
     "mac": {
       "category": "public.app-category.productivity",
-      "extendInfo": {
-        "NSAppleEventsUsageDescription": "Scatter uses Apple Events to paste and submit prompts in Codex and Terminal when you run a task."
-      },
       "icon": "resources/app-icon.icns",
       "identity": "Niall Young (V8GVW783CK)",
-      "extraResources": [
-        {
-          "from": "build/accessibility-guide/ScatterAccessibilityGuide",
-          "to": "accessibility-guide/ScatterAccessibilityGuide"
-        }
-      ],
       "target": [
         {
           "target": "dmg",

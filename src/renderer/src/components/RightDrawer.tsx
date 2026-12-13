@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState, type ReactElement, type ReactNode } from "react";
-import type { RunMode, ScatterEdge, ScatterNode } from "../../../shared/types";
+import type { ScatterEdge, ScatterNode } from "../../../shared/types";
 import { useI18n } from "../lib/i18n";
 import { childCount } from "../lib/markdown";
 import type { Translate } from "../lib/translations";
@@ -15,70 +15,21 @@ interface RightDrawerProps {
   edges: ScatterEdge[];
   selectedNodeId: string | null;
   markdown: string;
-  currentRunMode: RunMode;
-  onSelectNode: (nodeId: string, mode: RunMode) => void;
-  onRunNode: (nodeId: string, mode: RunMode) => void;
+  onSelectNode: (nodeId: string) => void;
 }
 
 type MarkdownView = "source" | "preview";
-type TaskListEntry = {
-  canRun: boolean;
-  flow: boolean;
-  id: string;
-  meta: string;
-  mode: RunMode;
-  node: ScatterNode;
-  nodeCount: number;
-};
 
-function taskListEntries(nodes: ScatterNode[], edges: ScatterEdge[], t: Translate): TaskListEntry[] {
+function taskListEntries(nodes: ScatterNode[], edges: ScatterEdge[], t: Translate) {
   const incomingNodeIds = new Set(edges.map((edge) => edge.target));
   const outgoingNodeIds = new Set(edges.map((edge) => edge.source));
-  const nodeById = new Map(nodes.map((node) => [node.id, node]));
 
-  return nodes.flatMap((node) => {
-    const entries: TaskListEntry[] = [];
-    const isFlowStart = outgoingNodeIds.has(node.id) && !incomingNodeIds.has(node.id);
-    const isStandaloneNode = !incomingNodeIds.has(node.id) && !outgoingNodeIds.has(node.id);
-    const hasPrompt = node.data.body.trim().length > 0;
-
-    if (isFlowStart) {
-      const downstreamCount = childCount(node.id, edges);
-      const nodeCount = downstreamCount + 1;
-      const downstreamNodeIds = new Set<string>([node.id]);
-      const visit = (nodeId: string): void => {
-        for (const edge of edges.filter((item) => item.source === nodeId)) {
-          if (downstreamNodeIds.has(edge.target)) continue;
-          downstreamNodeIds.add(edge.target);
-          visit(edge.target);
-        }
-      };
-      visit(node.id);
-
-      entries.push({
-        canRun: Array.from(downstreamNodeIds).some((nodeId) => (nodeById.get(nodeId)?.data.body.trim().length ?? 0) > 0),
-        flow: true,
-        id: `flow-${node.id}`,
-        meta: t("drawer.flowStartMeta", { count: nodeCount }),
-        mode: "flow",
-        node,
-        nodeCount
-      });
-    }
-
-    if (!isStandaloneNode) return entries;
-
-    entries.push({
-      canRun: hasPrompt,
-      flow: false,
-      id: `node-${node.id}`,
-      meta: hasPrompt ? t("drawer.canSend") : t("drawer.notEdited"),
-      mode: "node",
-      node,
-      nodeCount: 1
-    });
-
-    return entries;
+  return nodes.filter((node) => !incomingNodeIds.has(node.id)).map((node) => {
+    const flow = outgoingNodeIds.has(node.id);
+    const meta = flow
+      ? t("drawer.flowStartMeta", { count: childCount(node.id, edges) + 1 })
+      : t(node.data.body.trim() ? "drawer.edited" : "drawer.notEdited");
+    return { node, flow, meta };
   });
 }
 
@@ -213,9 +164,7 @@ export function RightDrawer({
   edges,
   selectedNodeId,
   markdown,
-  currentRunMode,
-  onSelectNode,
-  onRunNode
+  onSelectNode
 }: RightDrawerProps): ReactElement {
   const { t } = useI18n();
   const [copyStatus, setCopyStatus] = useState<"idle" | "success">("idle");
@@ -235,7 +184,7 @@ export function RightDrawer({
   const isOpen = drawer !== null;
   const selectedNode = nodes.find((node) => node.id === selectedNodeId);
   const taskEntries = taskListEntries(nodes, edges, t);
-  const flowStartNodeIds = new Set(taskEntries.filter((entry) => entry.flow).map((entry) => entry.node.id));
+
   function downloadMarkdown(): void {
     const blob = new Blob([markdown], { type: "text/markdown;charset=utf-8" });
     const url = URL.createObjectURL(blob);
@@ -262,29 +211,19 @@ export function RightDrawer({
         <div className="task-sidebar">
           <p className="right-sidebar-title">{t("drawer.tasks")}</p>
           <div className="task-list">
-            {nodes.length === 0 ? (
+            {taskEntries.length === 0 ? (
               <p className="empty-copy">{t("drawer.noTasks")}</p>
             ) : (
-              taskEntries.map((entry) => {
-                const isActive =
-                  entry.node.id === selectedNodeId &&
-                  (entry.mode === currentRunMode || (!entry.flow && !flowStartNodeIds.has(entry.node.id)));
-
-                return (
-                  <TaskItem
-                    key={entry.id}
-                    canRun={entry.canRun}
-                    className={isActive ? "is-active" : undefined}
-                    flow={entry.flow}
-                    meta={entry.meta}
-                    nodeCount={entry.nodeCount}
-                    taskName={entry.node.data.title || t("drawer.unnamedTask")}
-                    onClick={() => onSelectNode(entry.node.id, entry.mode)}
-                    onLocate={() => onSelectNode(entry.node.id, entry.mode)}
-                    onPlay={() => onRunNode(entry.node.id, entry.mode)}
-                  />
-                );
-              })
+              taskEntries.map(({ node, flow, meta }) => (
+                <TaskItem
+                  key={node.id}
+                  className={node.id === selectedNodeId ? "is-active" : undefined}
+                  flow={flow}
+                  meta={meta}
+                  taskName={node.data.title || t("drawer.unnamedTask")}
+                  onClick={() => onSelectNode(node.id)}
+                />
+              ))
             )}
           </div>
         </div>

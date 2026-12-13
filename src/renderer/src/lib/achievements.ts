@@ -1,8 +1,5 @@
 import type { AchievementId } from "../../../shared/types";
 import type { TranslationKey } from "./translations";
-import codexRookieAlpha from "../assets/achievements/codex-rookie-alpha.png";
-import codexRookieDefault from "../assets/achievements/codex-rookie-default.png";
-import codexRookieFade from "../assets/achievements/codex-rookie-fade.png";
 import doubleTakeAlpha from "../assets/achievements/double-take-alpha.png";
 import doubleTakeDefault from "../assets/achievements/double-take-default.png";
 import doubleTakeFade from "../assets/achievements/double-take-fade.png";
@@ -54,15 +51,6 @@ export const achievements = [
     englishName: "Three Musketeers",
     titleKey: "achievements.item.threeMusketeers",
     conditionKey: "achievements.condition.threeMusketeers"
-  },
-  {
-    id: "codex-rookie",
-    image: codexRookieAlpha,
-    backgroundImage: codexRookieDefault,
-    lockedImage: codexRookieFade,
-    englishName: "Codex Rookie",
-    titleKey: "achievements.item.codexRookie",
-    conditionKey: "achievements.condition.codexRookie"
   },
   {
     id: "double-take",

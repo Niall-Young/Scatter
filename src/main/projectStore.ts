@@ -66,8 +66,7 @@ function normalizeDocument(document: ScatterDocument): ScatterDocument {
       ...node,
       data: {
         ...node.data,
-        attachments: (node.data.attachments || []).map(normalizeAttachment),
-        effort: node.data.effort || "xhigh"
+        attachments: (node.data.attachments || []).map(normalizeAttachment)
       }
     })),
     edges: document.edges || []

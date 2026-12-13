@@ -1,21 +1,32 @@
-# Scatter
+<a id="top"></a>
 
-[中文](#中文) | [English](#english)
+<div align="center">
+  <img src="resources/app-icon.png" alt="Scatter" width="96" />
+  <h1>Scatter</h1>
+  <p>在本地画布上组织任务，将选中的流程导出为 Markdown。<br />
+  Organize tasks on a local canvas and export the selected flow as Markdown.</p>
+  <p>
+    <img src="https://img.shields.io/badge/Electron-39-2563EB?style=flat-square" alt="Electron 39" />
+    <img src="https://img.shields.io/badge/React-19-0F766E?style=flat-square" alt="React 19" />
+    <img src="https://img.shields.io/badge/TypeScript-5-64748B?style=flat-square" alt="TypeScript 5" />
+  </p>
+  <a href="#中文">中文</a> · <a href="#english">English</a>
+</div>
+
+---
 
 <a id="中文"></a>
 ## 中文
 
-Scatter 是一个本地优先的 Electron 桌面应用，用任务画布把节点、附件和连线关系整理成结构化 Codex 提示词。项目数据保存在用户选择的本地文件夹中，附件会复制到项目内的 `.scatter/assets`，运行时可将生成的 Markdown 和图片输入发送给 Codex Desktop。
+Scatter 是一款本地优先的桌面应用。打开一个文件夹即可在画布上整理任务、附件和连线。项目数据保存在该文件夹内，附件会复制到 `.scatter/assets`。
 
 ### 功能
 
-- 本地文件夹即项目，项目数据默认不上传云端。
-- 使用 React Flow 画布创建、连接、移动和复制任务节点。
-- 节点支持标题、正文、附件、计划模式、推理强度和运行范围设置。
-- 支持只运行当前节点，或运行当前节点及下游子节点。
-- 根据节点和连线生成可预览、可复制、可下载的 Markdown。
-- 支持最近项目、项目搜索、设置弹窗、浅色/深色主题和中英文界面。
-- 支持撤销/重做、快捷键、拖拽/粘贴附件和 Codex Desktop 启动。
+- **任务画布** 支持创建、连接、移动和复制节点，支持快捷键和撤销、重做。
+- **节点编辑** 可编辑标题和正文，通过标题栏的回形针按钮、拖拽或粘贴添加附件。
+- **任务清单** 列出流程起点和独立节点，点击任务可定位到画布上的对应节点。
+- **Markdown** 选中节点后，可预览、复制或下载该节点及其下游节点的内容、连接关系和附件路径。
+- **工作区** 支持最近项目、项目搜索、浅色和深色主题，以及中英文界面。
 
 ### 技术栈
 
@@ -77,24 +88,25 @@ Tag 工作流自动构建 Windows x64 NSIS 包。macOS 默认在本机签名发�
 ### 注意事项
 
 - 当前主要面向 macOS 桌面端。
-- Codex Desktop UI fallback 依赖 macOS 辅助功能权限。
 - 视口 schema 已存在，但 React Flow 视口尚未完整持久化。
 - 暂无附件清理和完整自动化测试覆盖。
+
+<a href="#top">返回顶部 ↑</a>
+
+---
 
 <a id="english"></a>
 ## English
 
-Scatter is a local-first Electron desktop app that turns task nodes, attachments, and graph relationships into structured prompts for Codex. Project data is stored inside a local folder selected by the user, attachments are copied into `.scatter/assets`, and the generated Markdown plus image inputs can be sent to Codex Desktop.
+Scatter is a local-first desktop app. Open a folder to organize tasks, attachments, and connections on a canvas. Scatter stores project data in that folder and copies attachments to `.scatter/assets`.
 
 ### Features
 
-- Local folders act as projects, with project data kept off the cloud by default.
-- Create, connect, move, and duplicate task nodes on a React Flow canvas.
-- Configure each node with a title, body, attachments, plan mode, reasoning effort, and run scope.
-- Run only the current node, or run the current node together with downstream child nodes.
-- Generate Markdown that can be previewed, copied, or downloaded.
-- Includes recent projects, project search, settings, light/dark themes, and Chinese/English UI.
-- Supports undo/redo, keyboard shortcuts, drag-and-drop/paste attachments, and Codex Desktop launch integration.
+- **Canvas** — Create, connect, move, and duplicate nodes with support for keyboard shortcuts, undo, and redo.
+- **Node editing** — Edit titles and text. Add attachments with the paperclip in the node header, drag and drop, or paste.
+- **Task list** — Browse flow starts and standalone nodes. Select a task to locate it on the canvas.
+- **Markdown** — Preview, copy, or download the selected node and its downstream tasks, including connections and attachment paths.
+- **Workspace** — Search recent projects, switch between light and dark themes, and choose Chinese or English.
 
 ### Tech Stack
 
@@ -156,6 +168,7 @@ When a project is opened or created, Scatter initializes the following structure
 ### Notes
 
 - Scatter currently targets the macOS desktop experience.
-- The Codex Desktop UI fallback requires macOS Accessibility permissions.
 - The viewport schema exists, but React Flow viewport persistence is not fully implemented yet.
 - Attachment cleanup and broad automated test coverage are not yet implemented.
+
+<a href="#top">Back to top ↑</a>

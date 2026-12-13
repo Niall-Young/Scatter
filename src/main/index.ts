@@ -14,20 +14,10 @@ import {
   saveClipboardImage,
   saveDocument
 } from "./projectStore";
-import { getAchievements, recordUsageToday, unlockAchievement } from "./achievementStore";
-import {
-  closeAccessibilityPermissionGuide,
-  type AccessibilityGuideAppearance,
-  getAccessibilityPermissionStatus,
-  openAccessibilityPermissionGuide,
-  openAccessibilitySettings,
-  requestAccessibilityPermission,
-  resetAccessibilityPermission
-} from "./accessibilityPermission";
-import { runAssistant } from "./assistantBridge";
+import { getAchievements, recordUsageToday } from "./achievementStore";
 import { getSettings, saveSettings } from "./settingsStore";
 import { registerUpdateIpc, startAutomaticUpdateCheck } from "./updateService";
-import type { AppSettings, AssistantRunInput, AttachmentInput, LanguagePreference, ScatterDocument } from "../shared/types";
+import type { AppSettings, AttachmentInput, ScatterDocument } from "../shared/types";
 
 const SPLASH_MIN_DURATION_MS = 5000;
 
@@ -103,17 +93,6 @@ function appIconPath(): string {
 function setAppIcon(iconPath: string): void {
   if (process.platform !== "darwin" || !existsSync(iconPath)) return;
   app.dock?.setIcon(nativeImage.createFromPath(iconPath));
-}
-
-async function accessibilityGuideOptions(): Promise<{
-  appearance: AccessibilityGuideAppearance;
-  language: LanguagePreference;
-}> {
-  const settings = await getSettings();
-  return {
-    appearance: settings.themePreference,
-    language: settings.language
-  };
 }
 
 function preloadScriptPath(): string {
@@ -237,15 +216,6 @@ app.whenReady().then(async () => {
   ipcMain.handle("scatter:get-settings", () => getSettings());
   ipcMain.handle("scatter:save-settings", (_event, settings: AppSettings) => saveSettings(settings));
   registerUpdateIpc();
-  ipcMain.handle("scatter:accessibility:get-status", () => getAccessibilityPermissionStatus());
-  ipcMain.handle("scatter:accessibility:request", () => requestAccessibilityPermission());
-  ipcMain.handle("scatter:accessibility:open-settings", () => openAccessibilitySettings());
-  ipcMain.handle("scatter:accessibility:open-guide", async () => {
-    const options = await accessibilityGuideOptions();
-    return openAccessibilityPermissionGuide(iconPath, options.appearance, options.language);
-  });
-  ipcMain.handle("scatter:accessibility:close-guide", () => closeAccessibilityPermissionGuide());
-  ipcMain.handle("scatter:accessibility:reset-permission", () => resetAccessibilityPermission());
   ipcMain.handle("scatter:get-recent-projects", () => getRecentProjects());
   ipcMain.handle("scatter:remove-recent-project", (_event, projectPath: string) => removeRecentProject(projectPath));
   ipcMain.handle("scatter:reorder-recent-projects", (_event, projectPaths: string[]) => reorderRecentProjects(projectPaths));
@@ -262,13 +232,6 @@ app.whenReady().then(async () => {
   ipcMain.handle("scatter:save-clipboard-image", (_event, projectPath: string) => saveClipboardImage(projectPath));
   ipcMain.handle("scatter:save-clipboard-files", (_event, projectPath: string) => saveClipboardFiles(projectPath));
   ipcMain.handle("scatter:show-in-folder", (_event, targetPath: string) => shell.showItemInFolder(targetPath));
-  ipcMain.handle("scatter:run-assistant", async (_event, input: AssistantRunInput) => {
-    const result = await runAssistant(input);
-    if (input.provider === "codex") {
-      await unlockAchievement("codex-rookie").catch(() => undefined);
-    }
-    return result;
-  });
 
   const splashWindow = createSplashWindow(iconPath);
   const mainWindow = createWindow(false, iconPath);
@@ -297,8 +260,4 @@ app.whenReady().then(async () => {
 
 app.on("window-all-closed", () => {
   if (process.platform !== "darwin") app.quit();
-});
-
-app.on("before-quit", () => {
-  closeAccessibilityPermissionGuide();
 });
