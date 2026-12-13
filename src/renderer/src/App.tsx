@@ -549,7 +549,6 @@ function App(): ReactElement {
   const [themePreference, setThemePreference] = useState<ThemePreference>(defaultAppSettings.themePreference);
   const [systemTheme, setSystemTheme] = useState<"light" | "dark">(() => systemColorTheme());
   const [language, setLanguage] = useState<LanguagePreference>(defaultAppSettings.language);
-  const [translucentBackground, setTranslucentBackground] = useState<boolean>(defaultAppSettings.translucentBackground);
   const [updateState, setUpdateState] = useState<AppUpdateState>(initialUpdateState);
   const [markdownPanelRatio, setMarkdownPanelRatio] = useState(MARKDOWN_PANEL_DEFAULT_RATIO);
   const [isResizingMarkdownPanel, setIsResizingMarkdownPanel] = useState(false);
@@ -567,7 +566,6 @@ function App(): ReactElement {
   const isSplashWindow = windowSearchParams.get("window") === "splash";
   const appVersion = windowSearchParams.get("version")?.trim() || "0.0.0";
   const appPlatform = windowSearchParams.get("platform")?.trim() || "darwin";
-  const isWindows = appPlatform === "win32";
   const saveTimerRef = useRef<number | null>(null);
   const loadedProjectPathRef = useRef<string | null>(null);
   const skipNextAutosavePathRef = useRef<string | null>(null);
@@ -597,7 +595,6 @@ function App(): ReactElement {
   const isCanvasView = activeView === "canvas";
   const isAchievementsView = activeView === "achievements";
   const panModeActive = canvasTool === "pan" || spacePanActive;
-  const effectiveTranslucentBackground = !isWindows && translucentBackground;
 
   const updateConnectionHoverTarget = useCallback((target: ConnectionHoverTarget | null) => {
     const current = connectionHoverTargetRef.current;
@@ -778,7 +775,6 @@ function App(): ReactElement {
   const applySettingsValues = useCallback((values: SettingsValues): void => {
     setThemePreference(values.themePreference);
     setLanguage(values.language);
-    setTranslucentBackground(values.translucentBackground);
   }, []);
 
   useEffect(() => {
@@ -802,11 +798,10 @@ function App(): ReactElement {
     settingsSaveRequestedRef.current = false;
     settingsSnapshotRef.current = {
       themePreference,
-      language,
-      translucentBackground
+      language
     };
     setSettingsOpen(true);
-  }, [language, themePreference, translucentBackground]);
+  }, [language, themePreference]);
 
   const handleSettingsOpenChange = useCallback(
     (open: boolean): void => {
@@ -933,9 +928,8 @@ function App(): ReactElement {
     document.documentElement.dataset.theme = theme;
     document.documentElement.dataset.window = isSplashWindow ? "splash" : "main";
     document.documentElement.dataset.platform = appPlatform;
-    document.documentElement.dataset.translucent = effectiveTranslucentBackground ? "true" : "false";
     document.documentElement.lang = language === "zh" ? "zh-CN" : "en";
-  }, [appPlatform, effectiveTranslucentBackground, isSplashWindow, language, theme]);
+  }, [appPlatform, isSplashWindow, language, theme]);
 
   useEffect(() => {
     function isSpaceKey(event: KeyboardEvent): boolean {
@@ -2151,8 +2145,6 @@ function App(): ReactElement {
         open={settingsOpen}
         themePreference={themePreference}
         language={language}
-        translucentBackground={translucentBackground}
-        showTranslucentBackground={!isWindows}
         onOpenChange={handleSettingsOpenChange}
         onPreview={applySettingsValues}
         onSave={handleSaveSettings}

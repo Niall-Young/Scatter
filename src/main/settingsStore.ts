@@ -29,11 +29,7 @@ function normalizeSettings(input: unknown): AppSettings {
 
   return {
     themePreference: isThemePreference(candidate.themePreference) ? candidate.themePreference : defaultAppSettings.themePreference,
-    language: isLanguagePreference(candidate.language) ? candidate.language : defaultAppSettings.language,
-    translucentBackground:
-      typeof candidate.translucentBackground === "boolean"
-        ? candidate.translucentBackground
-        : defaultAppSettings.translucentBackground
+    language: isLanguagePreference(candidate.language) ? candidate.language : defaultAppSettings.language
   };
 }
 

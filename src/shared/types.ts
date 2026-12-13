@@ -20,13 +20,11 @@ export type AchievementId = (typeof achievementIds)[number];
 export interface AppSettings {
   themePreference: ThemePreference;
   language: LanguagePreference;
-  translucentBackground: boolean;
 }
 
 export const defaultAppSettings = {
   themePreference: "system",
-  language: "zh",
-  translucentBackground: true
+  language: "zh"
 } satisfies AppSettings;
 
 export interface AchievementState {

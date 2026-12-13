@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, nativeImage, nativeTheme, net, protocol, shell, type BrowserWindowConstructorOptions } from "electron";
+import { app, BrowserWindow, ipcMain, nativeImage, nativeTheme, net, protocol, shell } from "electron";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -108,25 +108,6 @@ function solidWindowBackgroundColor(): string {
   return nativeTheme.shouldUseDarkColors ? "#151515" : "#FFFFFF";
 }
 
-function windowVisualOptions(): Pick<
-  BrowserWindowConstructorOptions,
-  "backgroundColor" | "transparent" | "vibrancy" | "visualEffectState"
-> {
-  if (process.platform === "win32") {
-    return {
-      transparent: false,
-      backgroundColor: solidWindowBackgroundColor()
-    };
-  }
-
-  return {
-    transparent: true,
-    backgroundColor: "#00000000",
-    vibrancy: "fullscreen-ui",
-    visualEffectState: "active"
-  };
-}
-
 function createSplashWindow(iconPath: string): BrowserWindow {
   const splashWindow = new BrowserWindow({
     width: 936,
@@ -136,7 +117,7 @@ function createSplashWindow(iconPath: string): BrowserWindow {
     resizable: false,
     maximizable: false,
     fullscreenable: false,
-    ...windowVisualOptions(),
+    backgroundColor: solidWindowBackgroundColor(),
     icon: iconPath,
     title: "Scatter",
     webPreferences: {
@@ -165,7 +146,7 @@ function createWindow(showWhenReady = false, iconPath = appIconPath()): BrowserW
     minWidth: 1040,
     minHeight: 720,
     title: "Scatter",
-    ...windowVisualOptions(),
+    backgroundColor: solidWindowBackgroundColor(),
     icon: iconPath,
     titleBarStyle: "hiddenInset",
     trafficLightPosition: { x: 20, y: 16 },

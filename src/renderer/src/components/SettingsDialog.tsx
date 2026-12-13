@@ -12,7 +12,6 @@ import { DropdownMenu, DropdownMenuItem } from "./ui/dropdown-menu";
 import { IconButton } from "./ui/icon-button";
 import { KitButton } from "./ui/kit-button";
 import { SelectTrigger } from "./ui/select";
-import { Switch } from "./ui/switch";
 
 export type SettingsValues = AppSettings;
 
@@ -21,7 +20,6 @@ interface SettingsDialogProps extends SettingsValues {
   onOpenChange: (open: boolean) => void;
   onPreview: (values: SettingsValues) => void;
   onSave: (values: SettingsValues) => Promise<void>;
-  showTranslucentBackground?: boolean;
 }
 
 interface SettingsOption<TValue extends string> {
@@ -74,14 +72,11 @@ export function SettingsDialog({
   onPreview,
   onSave,
   open,
-  showTranslucentBackground = true,
-  themePreference,
-  translucentBackground
+  themePreference
 }: SettingsDialogProps): ReactElement {
   const { t } = useI18n();
   const [draftThemePreference, setDraftThemePreference] = useState(themePreference);
   const [draftLanguage, setDraftLanguage] = useState(language);
-  const [draftTranslucentBackground, setDraftTranslucentBackground] = useState(translucentBackground);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const themeOptions: Array<SettingsOption<ThemePreference>> = [
@@ -97,17 +92,15 @@ export function SettingsDialog({
   useEffect(() => {
     setDraftThemePreference(themePreference);
     setDraftLanguage(language);
-    setDraftTranslucentBackground(translucentBackground);
     setSaveError(null);
-  }, [language, themePreference, translucentBackground]);
+  }, [language, themePreference]);
 
   const saveValues = useMemo(
     () => ({
       themePreference: draftThemePreference,
-      language: draftLanguage,
-      translucentBackground: draftTranslucentBackground
+      language: draftLanguage
     }),
-    [draftLanguage, draftThemePreference, draftTranslucentBackground]
+    [draftLanguage, draftThemePreference]
   );
 
   useEffect(() => {
@@ -149,12 +142,6 @@ export function SettingsDialog({
               <span className="settings-dialog-row-label">{t("settings.language")}</span>
               <SettingsSelect ariaLabel={t("settings.language")} options={languageOptions} value={draftLanguage} onChange={setDraftLanguage} />
             </div>
-            {showTranslucentBackground ? (
-              <div className="settings-dialog-row">
-                <span className="settings-dialog-row-label">{t("settings.translucentBackground")}</span>
-                <Switch checked={draftTranslucentBackground} onCheckedChange={setDraftTranslucentBackground} />
-              </div>
-            ) : null}
           </div>
 
           <footer className="settings-dialog-footer">
@@ -167,7 +154,6 @@ export function SettingsDialog({
                 onClick={() => {
                   setDraftThemePreference(defaultAppSettings.themePreference);
                   setDraftLanguage(defaultAppSettings.language);
-                  setDraftTranslucentBackground(defaultAppSettings.translucentBackground);
                 }}
               >
                 {t("settings.restoreDefaults")}
